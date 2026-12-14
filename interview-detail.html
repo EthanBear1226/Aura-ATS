@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <title>面试详情 | Aura</title>
-    <link rel="stylesheet" href="assets/css/styles.css?v=20">
+    <link rel="stylesheet" href="assets/css/styles.css?v=9854d62">
     <style>
         .detail-page { max-width: 1180px; margin: 0 auto; padding: 22px 0 48px; }
         .detail-topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:20px; }
@@ -79,7 +79,7 @@
                 <div id="pageState" class="loading">正在加载面试详情...</div>
                 <div id="detailContent" style="display:none;">
                     <div class="detail-topbar">
-                        <a class="back-link" href="interviewer-workbench.html?v=20">← 返回我的面试</a>
+                        <a class="back-link" href="interviews.html?v=20">← 返回面试日程</a>
                         <div class="action-row">
                             <a class="btn" id="scheduleLink" href="interviews.html?v=20">查看面试日程</a>
                             <button class="btn btn-primary" id="feedbackButton" type="button">填写面试反馈</button>
@@ -126,6 +126,14 @@
                                 <div class="info-item"><label>结束时间</label><div id="endTime">--</div></div>
                                 <div class="info-item"><label>面试地点</label><div id="location">--</div></div>
                                 <div class="info-item"><label>反馈修改次数</label><div id="revisionCount">0 / 2</div></div>
+                            </div>
+                            <div class="info-item" style="margin-top:18px;border-top:1px solid var(--border-color);padding-top:14px;">
+                                <label>飞书邀约</label>
+                                <div id="feishuNotice" role="status" aria-live="polite">正在查询推送状态...</div>
+                                <div class="action-row" style="margin-top:10px;">
+                                    <button type="button" class="btn" id="feishuNoticeRefresh" title="刷新推送状态" aria-label="刷新推送状态"><i data-lucide="refresh-cw" style="width:16px;height:16px;"></i></button>
+                                    <button type="button" class="btn" id="feishuNoticeRetry" hidden><i data-lucide="send" style="width:16px;height:16px;"></i> 推送邀约</button>
+                                </div>
                             </div>
                         </div>
 
@@ -190,7 +198,9 @@
             </div>
         </main>
     </div>
-    <script src="assets/js/app.js?v=20"></script>
+    <script src="assets/js/app.js?v=9854d62"></script>
+    <script src="assets/vendor/lucide-0.468.0/lucide.min.js"></script>
+    <script src="assets/js/feishu-notification.js?v=1" defer></script>
     <script>
         let interview = null;
         let revisions = [];
@@ -208,7 +218,7 @@
                 window.location.replace('index.html');
                 return;
             }
-            renderSidebar('interviewer-workbench');
+            renderSidebar('interviews');
             renderHeader();
             if (user.role !== 'Interviewer') {
                 document.querySelector('.back-link').href = 'interviews.html';

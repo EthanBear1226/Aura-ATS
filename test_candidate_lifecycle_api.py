@@ -12,13 +12,15 @@ def test_candidate_transition_api_updates_stage_and_audit_log(client, db_session
         raw_text="生命周期接口测试候选人 本科 前端工程师",
     )
     db_session.add(candidate)
+    reviewer = models.User(name="Reviewer", email="reviewer@test.local", role="HiringManager")
+    db_session.add(reviewer)
     db_session.commit()
     db_session.refresh(candidate)
 
     response = client.post(
         f"/api/candidates/{candidate.id}/transition",
         headers=admin_headers,
-        json={"action": "advance", "reason": "简历匹配，进入部门筛选"},
+        json={"action": "advance", "screening_user_id": reviewer.id, "reason": "简历匹配，进入部门筛选"},
     )
 
     assert response.status_code == 200, response.text

@@ -13,19 +13,28 @@ TEST_DATABASE_URL = os.environ.get(
 if not TEST_DATABASE_URL.startswith("sqlite:///"):
     raise RuntimeError("Automated tests may only run against an isolated SQLite test database.")
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+# Never inherit live integration switches into an isolated regression run.
+os.environ["FEISHU_CALENDAR_ENABLED"] = "false"
+os.environ["FEISHU_NOTIFICATIONS_ENABLED"] = "false"
 
 
 TEST_MODULES = [
     "test_calendar_api",
+    "test_feishu_integration",
+    "test_feishu_onboarding",
     "test_auth_security",
     "test_candidate_lifecycle_api",
+    "test_pending_screening",
     "test_candidate_profile",
+    "test_candidate_delete",
     "test_dev_server",
     "test_offer_approvals_api",
     "test_frontend_practicality_static",
     "test_interview_detail",
     "test_interview_detail_static",
     "test_resume_access_static",
+    "test_python38_compat",
+    "test_gemini_client",
     "test_role_permissions",
     "test_security_boundaries",
     "test_settings_api",
@@ -35,11 +44,11 @@ TEST_MODULES = [
 class ASGITestClient:
     def request(self, method, url, **kwargs):
         async def _send():
-            import httpx2
+            from httpx_compat import httpx
             from main import app
 
-            transport = httpx2.ASGITransport(app=app)
-            async with httpx2.AsyncClient(
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(
                 transport=transport,
                 base_url="http://testserver",
                 follow_redirects=True,
@@ -155,6 +164,8 @@ def run():
                     "test_dev_server",
                     "test_interview_detail_static",
                     "test_resume_access_static",
+                    "test_python38_compat",
+                    "test_gemini_client",
                 }:
                     reset_database()
                 args, db = build_args(fn)

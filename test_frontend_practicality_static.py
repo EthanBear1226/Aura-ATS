@@ -51,6 +51,31 @@ def test_candidates_page_uses_action_menu_instead_of_native_list_selects():
     assert "clearSelection" in html
 
 
+def test_jobs_empty_state_spans_the_full_grid():
+    css = read_page("assets/css/jobs.css")
+    script = read_page("assets/js/jobs.js")
+
+    assert ".jobs-grid.is-empty" in css
+    assert "grid.classList.add('is-empty')" in script
+    assert "grid.classList.remove('is-empty')" in script
+
+
+def test_jobs_list_has_search_filters_pagination_and_safe_rendering():
+    html = read_page("jobs.html")
+    script = read_page("assets/js/jobs.js")
+
+    for control in ["jobSearch", "jobDepartment", "jobSort", "jobPageSize", "previousPage", "nextPage"]:
+        assert f'id="{control}"' in html
+    assert 'assets/css/jobs.css?v=1' in html
+    assert 'assets/js/jobs.js?v=1' in html
+    assert "jobs.slice(start, start + size)" in script
+    assert "escapeJobText(job.title" in script
+    assert "escapeJobText(job.location" in script
+    assert "!response.ok || !Array.isArray(data)" in script
+    assert "showDangerConfirm({" in script
+    assert "职位列表加载失败" in script
+
+
 def test_schedule_drawer_is_not_globally_mounted_on_unrelated_pages():
     for page_name in ["jobs.html", "settings.html"]:
         html = read_page(page_name)
@@ -71,7 +96,7 @@ def test_add_candidate_page_supports_job_id_and_multiple_pdf_uploads():
     script = read_page("assets/js/resume-upload.js")
 
     assert 'accept="application/pdf" multiple' in html
-    assert "resume-upload.js?v=41" in html
+    assert "resume-upload.js?v=43" in html
     assert "formData.append('job_id', group[0].jobId)" in script
     assert "formData.append('files', entry.file)" in script
     assert "/api/parse-resumes" in script
@@ -83,14 +108,15 @@ def test_add_candidate_page_supports_job_id_and_multiple_pdf_uploads():
     assert "headers: authHeaders()" in html
 
 
-def test_interviewer_login_and_workbench_entry_are_role_specific():
+def test_interviewer_login_and_navigation_use_the_interview_schedule():
     login_html = read_page("login.html")
     workbench_html = read_page("interviewer-workbench.html")
     app_js = read_page("assets/js/app.js")
 
-    assert "interviewer-workbench.html" in login_html
+    assert "? 'interviews.html'" in login_html
     assert "user.role === 'Interviewer'" in login_html
-    assert "id === 'interviewer-workbench'" in app_js
+    assert "filteredItems = navItems.filter(item => item.id === 'interviews')" in app_js
+    assert "filteredItems = navItems.filter(item => item.id !== 'interviewer-workbench')" in app_js
     assert "fetch('/api/interviewer/workbench')" in workbench_html
     assert "user.role !== 'Interviewer'" in workbench_html
 

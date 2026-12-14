@@ -7,10 +7,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>发布新职位 | Aura</title>
-    <link rel="stylesheet" href="assets/css/styles.css?v=17">
+    <link rel="stylesheet" href="assets/css/styles.css?v=9854d62">
     <!-- 引入 Quill 雪白主题样式 -->
     <link href="https://cdn.jsdelivr.net/npm/quill@1.3.6/dist/quill.snow.css" rel="stylesheet">
     <style>
+        [hidden] {
+            display: none !important;
+        }
         .form-group {
             margin-bottom: 20px;
             text-align: left;
@@ -49,6 +52,23 @@
         }
         .full-width {
             grid-column: 1 / -1;
+        }
+        #jobShareOptions {
+            max-height: 180px;
+            overflow-y: auto;
+            margin-top: 8px;
+        }
+        #jobShareOptions label {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin: 0;
+            padding: 8px;
+            overflow-wrap: anywhere;
+        }
+        #jobShareOptions input {
+            width: auto;
+            flex: none;
         }
         
         /* 薪资组合框样式 */
@@ -124,6 +144,7 @@
         .tree-select-node-toggle { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; font-size: 8px; color: var(--text-secondary); margin-right: 4px; transition: transform 0.15s; }
         .tree-select-node-toggle.collapsed { transform: rotate(-90deg); }
         .tree-select-node-text { font-size: 13px; }
+        .tree-select-node-path { display:block; margin-top:2px; color:var(--text-secondary); font-size:11px; font-weight:400; }
         .tree-select-children { padding-left: 20px; border-left: 1px dashed #e8e8e8; margin-left: 8px; }
         .tree-select-children.collapsed { display: none; }
 
@@ -260,6 +281,17 @@
                                 </select>
                             </div>
                             <div class="form-group">
+                                <label for="jobReviewer">默认简历筛选人</label>
+                                <select id="jobReviewer"><option value="">推荐时选择</option></select>
+                            </div>
+                            <div class="form-group full-width" id="jobShareSettings" hidden>
+                                <label for="jobShareSearch">协助HR</label>
+                                <input type="search" id="jobShareSearch" placeholder="搜索姓名或企业邮箱" autocomplete="off">
+                                <div id="jobShareOptions" role="group" aria-label="协助HR账号"></div>
+                                <div id="jobShareStatus" role="status"></div>
+                                <button type="button" class="btn" id="saveJobShares" hidden>保存协助HR</button>
+                            </div>
+                            <div class="form-group">
                                 <label>面试流程</label>
                                 <select id="jobInterviewProcess" required>
                                     <option value="" disabled selected>请选择默认面试流程</option>
@@ -289,7 +321,7 @@
         </main>
     </div>
 
-    <script src="assets/js/app.js?v=18"></script>
+    <script src="assets/js/app.js?v=9854d62"></script>
     <script src="https://cdn.jsdelivr.net/npm/quill@1.3.6/dist/quill.js"></script>
     <script>
         let quill;
@@ -396,16 +428,27 @@
             }
 
             const isSelected = selectedJobDept === node.name ? 'selected' : '';
+            const deptPath = departmentPath(node.id);
 
             return `
                 <div class="tree-select-node" id="tree-select-node-${node.id}">
                     <div class="tree-select-node-item ${isSelected}" data-name="${node.name}" onclick="selectTreeSelectNode('${node.name}')">
                         ${toggleHtml}
-                        <span class="tree-select-node-text">${node.name}</span>
+                        <span class="tree-select-node-text">${node.name}<small class="tree-select-node-path">${deptPath}</small></span>
                     </div>
                     ${childrenHtml}
                 </div>
             `;
+        }
+
+        function departmentPath(id, seen = new Set()) {
+            if (seen.has(Number(id))) return '';
+            const dept = cachedDepts.find(item => Number(item.id) === Number(id));
+            if (!dept) return '';
+            const next = new Set(seen);
+            next.add(Number(id));
+            const parent = dept.parent_id ? departmentPath(dept.parent_id, next) : '';
+            return parent ? `${parent} / ${dept.name}` : dept.name;
         }
 
         function toggleTreeSelectNodeCollapse(id, event) {
@@ -420,7 +463,9 @@
 
         function selectTreeSelectNode(deptName) {
             selectedJobDept = deptName;
-            document.getElementById('tree-select-val-text').innerText = deptName || '请选择所属部门...';
+            const dept = cachedDepts.find(item => item.name === deptName);
+            document.getElementById('tree-select-val-text').innerText =
+                dept ? departmentPath(dept.id) : '请选择所属部门...';
             
             const displayEl = document.getElementById('jobDeptContainer') ? document.getElementById('jobDeptContainer').querySelector('.tree-select-display') : null;
             if (displayEl) displayEl.classList.remove('has-error');
@@ -473,8 +518,13 @@
             
             // 填充上级部门选择
             const parentSelect = document.getElementById('miniDeptParent');
-            parentSelect.innerHTML = '<option value="">(无上级部门 - 作为一级部门)</option>' + 
-                cachedDepts.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+            parentSelect.innerHTML = '<option value="">(无上级部门 - 作为一级部门)</option>' +
+                [...cachedDepts].sort((a, b) => departmentPath(a.id).localeCompare(departmentPath(b.id), 'zh-CN'))
+                    .map(d => {
+                        const path = departmentPath(d.id);
+                        const depth = path.split(' / ').length - 1;
+                        return `<option value="${d.id}" title="${path}">${'　'.repeat(depth)}${depth ? '└ ' : ''}${d.name}</option>`;
+                    }).join('');
                 
             document.getElementById('miniDeptModal').classList.add('active');
         }
@@ -547,6 +597,67 @@
         
         let isEditMode = false;
         let editJobId = null;
+        let shareAccounts = [];
+        let shareAccountsLoaded = false;
+        const selectedShares = new Set();
+
+        function renderJobShares() {
+            const query = document.getElementById('jobShareSearch').value.trim().toLowerCase();
+            const options = document.getElementById('jobShareOptions');
+            const status = document.getElementById('jobShareStatus');
+            const visible = shareAccounts.filter(account =>
+                selectedShares.has(account.id) || [account.name, account.email].some(
+                    value => String(value || '').toLowerCase().includes(query)));
+            options.replaceChildren(...visible.map(account => {
+                const label = document.createElement('label');
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = selectedShares.has(account.id);
+                checkbox.onchange = () => {
+                    if (checkbox.checked) selectedShares.add(account.id);
+                    else selectedShares.delete(account.id);
+                    status.textContent = `已选 ${selectedShares.size} 人`;
+                };
+                label.append(checkbox, document.createTextNode([account.name, account.email].filter(Boolean).join(' · ')));
+                return label;
+            }));
+            status.textContent = visible.length ? `已选 ${selectedShares.size} 人` : query ? '没有匹配的招聘HR' : '暂无可选的招聘HR账号';
+        }
+
+        async function loadJobShares(selectedIds = []) {
+            const response = await fetch('/api/jobs/recruiter-options', {cache: 'no-store'});
+            if (response.status === 403) return;
+            if (!response.ok) throw new Error('协助HR账号加载失败');
+            shareAccounts = await response.json();
+            selectedIds.forEach(id => selectedShares.add(id));
+            shareAccountsLoaded = true;
+            document.getElementById('jobShareSettings').hidden = false;
+            document.getElementById('jobShareSearch').oninput = renderJobShares;
+            const save = document.getElementById('saveJobShares');
+            save.hidden = !isEditMode;
+            save.onclick = saveJobShares;
+            renderJobShares();
+        }
+
+        async function saveJobShares() {
+            const button = document.getElementById('saveJobShares');
+            const submit = document.getElementById('submitBtn');
+            button.disabled = submit.disabled = true;
+            try {
+                const response = await fetch(`/api/jobs/${encodeURIComponent(editJobId)}`, {
+                    method: 'PATCH',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({shared_recruiter_ids: [...selectedShares]})
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || '协助HR保存失败');
+                showToast('协助HR已保存', 'success');
+            } catch (error) {
+                showToast(error.message || '协助HR保存失败', 'error');
+            } finally {
+                button.disabled = submit.disabled = false;
+            }
+        }
 
         document.addEventListener("DOMContentLoaded", async () => {
             renderSidebar('jobs');
@@ -585,6 +696,8 @@
                 document.title = "编辑职位 | Aura";
 
                 await loadJobForEdit(jobId);
+            } else {
+                await loadJobShares().catch(error => showToast(error.message, 'error'));
             }
             
             document.getElementById('jobForm').addEventListener('submit', async (e) => {
@@ -615,14 +728,28 @@
                 await reloadDeptTreeSelect();
 
                 // 地点
-                const locs = await fetch('/api/settings/locations').then(r=>r.json());
+                const locResponse = await fetch('/api/settings/locations', { cache: 'no-store' });
+                if (!locResponse.ok) throw new Error(`地点列表请求失败 (${locResponse.status})`);
+                const locs = await locResponse.json();
+                if (!Array.isArray(locs)) throw new Error('地点列表格式无效');
                 const locSelect = document.getElementById('jobLocation');
-                locSelect.innerHTML = '<option value="" disabled selected>请选择工作地点</option>' + locs.map(d => `<option value="${d.name}">${d.name}</option>`).join('');
+                const placeholder = new Option(locs.length ? '请选择工作地点' : '暂无工作地点', '', true, true);
+                placeholder.disabled = true;
+                locSelect.replaceChildren(placeholder, ...locs.map(d => new Option(d.name, d.name)));
 
                 // 面试官(HR)
                 const hrs = await fetch('/api/settings/interviewers').then(r=>r.json());
                 const hrSelect = document.getElementById('jobHrName');
-                hrSelect.innerHTML = '<option value="" disabled selected>请选择负责人</option>' + hrs.map(d => `<option value="${d.name}">${d.name}</option>`).join('');
+                const reviewers = await fetch('/api/screening/accounts').then(r => r.json());
+                for (const user of reviewers.accounts) {
+                    document.getElementById('jobReviewer').add(new Option(user.name + ' · ' + user.email, user.id));
+                }
+                const names = new Set(Array.isArray(hrs) ? hrs.map(person => person.name) : []);
+                const currentUser = JSON.parse(localStorage.getItem('aura_user') || '{}');
+                if (currentUser.name) names.add(currentUser.name);
+                const hrPlaceholder = new Option('请选择负责人', '', true, true);
+                hrPlaceholder.disabled = true;
+                hrSelect.replaceChildren(hrPlaceholder, ...Array.from(names, name => new Option(name, name)));
 
                 // 职位类别 (自定义搜索下拉树)
                 try {
@@ -671,7 +798,7 @@
                 const optionsDiv = document.createElement('div');
                 optionsDiv.className = 'custom-select-options';
                 
-                Array.from(select.options).forEach(option => {
+                function appendOption(option) {
                     if (option.disabled) return;
                     const optDiv = document.createElement('div');
                     optDiv.className = 'custom-option';
@@ -692,7 +819,57 @@
                         select.dispatchEvent(new Event('change'));
                     });
                     optionsDiv.appendChild(optDiv);
-                });
+                }
+                Array.from(select.options).forEach(appendOption);
+                if (select.id === 'jobHrName') {
+                    select.addEventListener('aura:refresh-options', () => {
+                        optionsDiv.replaceChildren();
+                        Array.from(select.options).forEach(appendOption);
+                    });
+                }
+                if (select.id === 'jobLocation' && ['Admin', 'SuperAdmin'].includes(JSON.parse(localStorage.getItem('aura_user') || '{}').role)) {
+                    const add = document.createElement('button');
+                    add.type = 'button';
+                    add.className = 'tree-select-footer';
+                    add.textContent = '+ 新增工作地点';
+                    optionsDiv.appendChild(add);
+                    const dialog = document.getElementById('locationDialog');
+                    const form = dialog.querySelector('form');
+                    const input = form.elements.locationName;
+                    const status = form.querySelector('[role=status]');
+                    add.onclick = () => {
+                        wrapper.classList.remove('open');
+                        form.reset();
+                        status.textContent = '';
+                        dialog.showModal();
+                        input.focus();
+                    };
+                    form.onsubmit = async event => {
+                        event.preventDefault();
+                        const name = input.value.trim();
+                        if (!name) { status.textContent = '请输入地点名称'; return; }
+                        const submit = form.querySelector('[type=submit]');
+                        if (submit.disabled) return;
+                        submit.disabled = true;
+                        try {
+                            let option = Array.from(select.options).find(item => item.value === name);
+                            if (!option) {
+                                const res = await fetch('/api/settings/locations', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name, type:'线下'})});
+                                if (!res.ok) throw new Error('地点保存失败，请检查权限后重试');
+                                const saved = await res.json();
+                                option = new Option(saved.name, saved.name);
+                                select.add(option);
+                                appendOption(option);
+                                optionsDiv.appendChild(add);
+                            }
+                            optionsDiv.querySelectorAll('.custom-option').forEach(node => node.classList.toggle('selected', node.dataset.value === option.value));
+                            selectCustomSelectOption(select.id, option.value);
+                            select.dispatchEvent(new Event('change'));
+                            dialog.close();
+                        } catch (error) { status.textContent = error.message; }
+                        finally { submit.disabled = false; }
+                    };
+                }
                 
                 wrapper.appendChild(optionsDiv);
                 
@@ -805,6 +982,7 @@
             }
 
             const btn = document.getElementById('submitBtn');
+            if (btn.disabled || btn.hidden) return;
             btn.disabled = true;
             btn.innerText = isEditMode ? "保存中..." : "发布中...";
 
@@ -826,6 +1004,7 @@
                 department: selectedJobDept,
                 location: document.getElementById('jobLocation').value,
                 hr_name: document.getElementById('jobHrName').value,
+                screening_user_id: Number(document.getElementById('jobReviewer').value) || null,
                 interview_process: document.getElementById('jobInterviewProcess').value,
                 category: selectedJobCategory,
                 job_type: document.getElementById('jobType').value,
@@ -840,6 +1019,7 @@
             if (!isEditMode) {
                 data.status = "热招中";
             }
+            if (shareAccountsLoaded) data.shared_recruiter_ids = [...selectedShares];
 
             try {
                 const token = localStorage.getItem('aura_token') || localStorage.getItem('token') || '';
@@ -884,10 +1064,19 @@
                     headers: token ? { 'Authorization': `Bearer ${token}` } : {}
                 });
                 if (!res.ok) {
-                    if (window.showToast) showToast("获取职位信息失败", "error");
+                    document.getElementById('submitBtn').disabled = true;
+                    if (window.showToast) showToast("职位不存在或你没有访问权限", "error");
                     return;
                 }
                 const job = await res.json();
+                if (job.can_edit === false) {
+                    document.querySelector('#jobForm .form-grid').inert = true;
+                    document.getElementById('submitBtn').hidden = true;
+                    document.getElementById('pageTitle').textContent = '职位详情';
+                    document.title = '职位详情 | Aura';
+                } else {
+                    await loadJobShares(job.shared_recruiter_ids || []).catch(error => showToast(error.message, 'error'));
+                }
                 
                 // 1. 标题
                 if (job.title) document.getElementById('jobTitle').value = job.title;
@@ -943,7 +1132,13 @@
                 }
                 
                 // 10. 负责人
+                if (job.screening_user_id) selectCustomSelectOption('jobReviewer', String(job.screening_user_id));
                 if (job.hr_name) {
+                    const hr = document.getElementById('jobHrName');
+                    if (![...hr.options].some(option => option.value === job.hr_name)) {
+                        hr.add(new Option(job.hr_name, job.hr_name));
+                        hr.dispatchEvent(new Event('aura:refresh-options'));
+                    }
                     selectCustomSelectOption('jobHrName', job.hr_name);
                 }
                 
@@ -1001,6 +1196,17 @@
         }
     </script>
 
+    <dialog id="locationDialog" class="mini-modal-card" style="max-width:calc(100% - 32px);border:1px solid var(--border-color);margin:auto" aria-labelledby="locationDialogTitle">
+        <form>
+            <h3 id="locationDialogTitle">新增工作地点</h3>
+            <div class="form-group"><label for="locationName">地点名称</label><input id="locationName" name="locationName" required maxlength="100" autocomplete="off"></div>
+            <p role="status" style="color:var(--danger-color)"></p>
+            <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px">
+                <button type="button" class="btn" onclick="this.closest('dialog').close()">取消</button>
+                <button type="submit" class="btn btn-primary">保存并选用</button>
+            </div>
+        </form>
+    </dialog>
     <!-- 迷你新增部门快捷弹窗 -->
     <div class="mini-modal" id="miniDeptModal" onclick="closeMiniDeptModal(event)">
         <div class="mini-modal-card" onclick="event.stopPropagation()">

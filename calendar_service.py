@@ -1,9 +1,10 @@
-"""Calendar boundary. Production deliberately has no Feishu transport yet."""
+"""Calendar checks fail closed when external availability is unknown."""
 
 import os
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
-from typing import Protocol
+import logging
+from typing import List, Protocol
 
 from fastapi import HTTPException
 
@@ -11,7 +12,6 @@ import models
 
 
 SHANGHAI = timezone(timedelta(hours=8))
-WORKING_HOURS = (9, 10, 11, 13, 14, 15, 16, 17)
 
 
 @dataclass(frozen=True)
@@ -26,19 +26,14 @@ class CalendarUnavailable(Exception):
 
 class CalendarProvider(Protocol):
     def busy_intervals(self, identity: models.CalendarIdentity,
-                       start: datetime, end: datetime) -> list[BusyInterval]:
+                       start: datetime, end: datetime) -> List[BusyInterval]:
         """Return a complete authorized window; partial results must raise."""
         ...
 
 
-class PendingFeishuProvider:
-    def busy_intervals(self, identity, start, end):
-        raise CalendarUnavailable("Feishu transport is not implemented")
-
-
 def build_provider() -> CalendarProvider:
-    # Replace this factory after OAuth, permissions and token storage are ready.
-    return PendingFeishuProvider()
+    from feishu_integration import FeishuCalendarProvider
+    return FeishuCalendarProvider()
 
 
 def external_enabled():
@@ -90,7 +85,7 @@ def overlaps(start, end, intervals):
 
 def external_busy(db, person, start, end):
     if not external_enabled():
-        return "not_connected", [], "飞书日历未接入；仅检查 Aura 内部排期，安排前请另行确认飞书日程。"
+        return "not_connected", [], "飞书日历查询未启用；仅检查 Aura 内部排期，安排前请另行确认飞书日程。"
     identity = db.query(models.CalendarIdentity).filter_by(interviewer_id=person.id).first()
     if not identity:
         return "unbound", [], "面试官尚未绑定飞书身份，暂不能确认档期。"
@@ -102,11 +97,15 @@ def external_busy(db, person, start, end):
             if interval.start.tzinfo is None or interval.end.tzinfo is None or interval.end <= interval.start:
                 raise CalendarUnavailable("Invalid busy interval")
         return "connected", intervals, "已检查 Aura 与飞书日历。"
-    except Exception:
+    except Exception as error:
+        logging.getLogger(__name__).exception(
+            "Feishu free/busy query failed for interviewer_id=%s date=%s (%s)",
+            person.id, start.date().isoformat(), type(error).__name__,
+        )
         return "unavailable", [], "飞书日历暂不可用，未确认档期，请稍后重试。"
 
 
-def get_availability(db, person, date_str):
+def get_availability(db, person, date_str, slot_minutes=60):
     try:
         day = date.fromisoformat(date_str)
     except ValueError:
@@ -116,9 +115,9 @@ def get_availability(db, person, date_str):
     internal = local_busy(db, person, start, end)
     status, external, message = external_busy(db, person, start, end)
     slots = []
-    for hour in WORKING_HOURS:
-        slot_start = start + timedelta(hours=hour)
-        slot_end = slot_start + timedelta(hours=1)
+    for minute in range(0, 24 * 60, slot_minutes):
+        slot_start = start + timedelta(minutes=minute)
+        slot_end = slot_start + timedelta(minutes=slot_minutes)
         local_conflict = overlaps(slot_start, slot_end, internal)
         external_conflict = overlaps(slot_start, slot_end, external) if status == "connected" else None
         selectable = not local_conflict and (status == "not_connected" or
@@ -128,6 +127,7 @@ def get_availability(db, person, date_str):
                 "空闲" if status == "connected" else (
                     "Aura 无冲突 · 飞书未检查" if status == "not_connected" else "档期待确认")))
         slots.append({"time": slot_start.strftime("%H:%M"), "isFree": selectable,
+                      "end_time": slot_end.isoformat(),
                       "local_busy": local_conflict, "external_busy": external_conflict, "label": label})
     return {"interviewer_id": person.id, "timezone": "Asia/Shanghai", "date": day.isoformat(),
             "external_status": status, "scope": "combined" if status == "connected" else "local_only",

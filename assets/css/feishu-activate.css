@@ -1,0 +1,28 @@
+:root { color: #20252b; background: #f5f7f9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+.activation-header { height: 72px; flex-shrink: 0; display: flex; align-items: center; gap: 18px; padding: 0 32px; border-bottom: 1px solid #e0e4e8; background: #fff; font-size: 13px; color: #69737d; }
+.activation-brand { color: #126452; font-size: 26px; font-weight: 700; }
+.activation-main { width: min(440px, calc(100% - 40px)); margin: auto; padding: 48px 0; }
+.activation-symbol { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; background: #e6f0e9; border-radius: 8px; color: #16725c; }
+.activation-symbol svg { width: 38px; height: 38px; }
+.activation-main h1 { font-size: 26px; line-height: 1.35; margin: 24px 0 12px; overflow-wrap: anywhere; }
+.activation-main p { color: #5b6570; font-size: 14px; line-height: 1.7; min-height: 24px; overflow-wrap: anywhere; }
+.activation-permissions { margin: 28px 0; border-block: 1px solid #dce1e5; }
+.activation-permissions > div { padding: 18px 0; }
+.activation-permissions > div + div { border-top: 1px solid #e5e8eb; }
+.activation-permissions dt { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.activation-permissions svg { width: 18px; height: 18px; color: #17745e; }
+.activation-permissions dd { margin: 8px 0 0 28px; color: #64707b; font-size: 13px; line-height: 1.6; }
+.activation-primary { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; min-height: 46px; padding: 12px 16px; background: #16725c; color: #fff; border: 0; border-radius: 6px; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
+.activation-primary:disabled { opacity: .6; cursor: wait; }
+.activation-primary svg { width: 18px; height: 18px; flex-shrink: 0; }
+#activationLogin { display: block; margin-top: 20px; color: #126452; font-size: 13px; text-align: center; }
+.password-setup { display:grid; gap:10px; margin-top:20px; }
+.password-setup label { font-size:13px; font-weight:600; }
+.password-setup input { width:100%; min-height:44px; padding:10px 12px; border:1px solid #dce1e5; border-radius:6px; background:#fff; color:#20252b; font:inherit; }
+.password-setup input:focus { outline:2px solid #c9ddfa; border-color:#1677c8; }
+.password-setup .activation-primary { margin-top:8px; background:#1677c8; }
+.activation-footer { flex-shrink: 0; padding: 22px; color: #8a929b; text-align: center; font-size: 12px; }
+@media (max-width: 600px) { .activation-header { padding: 0 20px; height: 62px; } .activation-main { padding: 32px 0; } .activation-main h1 { font-size: 24px; } }

@@ -3,6 +3,10 @@ const originalFetch = window.fetch;
 window.fetch = async function (url, options = {}) {
     options.headers = options.headers || {};
     const token = localStorage.getItem('aura_token');
+    if (typeof url === 'string' && url.startsWith('/api/') &&
+        (!options.method || options.method.toUpperCase() === 'GET')) {
+        options.cache = 'no-store';
+    }
     
     // 注入 JWT 令牌 (公开接口不强制注入)
     const isPublicAuth = url.includes('/api/auth/login') || 
@@ -87,7 +91,8 @@ function renderSidebar(activeId) {
         { id: 'candidates', name: '候选人管理', icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>', link: 'candidates.html?v=19' },
         { id: 'interviews', name: '面试日程', icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1 0.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>', link: 'interviews.html?v=19' },
         { id: 'jobs', name: '职位管理', icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>', link: 'jobs.html?v=19' },
-        { id: 'talent-pool', name: '人才库', icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>', link: 'talent-pool.html?v=19' }
+        { id: 'talent-pool', name: '人才库', icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>', link: 'talent-pool.html?v=19' },
+        { id: 'recruitment-ops', name: '招聘运营', icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v5h-8V3zm2 2v1h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-1h2v2h-2v-2zm4 0h4v2h-4v-2zm-4 4h2v3h-2v-3zm4 0h4v3h-4v-3z"/></svg>', link: 'recruitment-ops.html' }
     ];
 
     const user = JSON.parse(localStorage.getItem('aura_user') || '{}');
@@ -95,17 +100,27 @@ function renderSidebar(activeId) {
     
     let filteredItems = [];
     if (role === 'Interviewer') {
-        filteredItems = navItems.filter(item => item.id === 'interviewer-workbench' || item.id === 'interviews');
+        filteredItems = navItems.filter(item => item.id === 'interviews');
         filteredItems.forEach(item => {
             if (item.id === 'interviews') item.name = '我的日程';
         });
     } else if (role === 'HiringManager') {
         filteredItems = navItems.filter(item => item.id === 'index' || item.id === 'candidates' || item.id === 'jobs');
     } else {
-        filteredItems = [...navItems];
+        filteredItems = navItems.filter(item => item.id !== 'interviewer-workbench'
+            && (item.id !== 'recruitment-ops' || role === 'SuperAdmin'));
         if (role === 'SuperAdmin' || role === 'Admin') {
             filteredItems.push({ id: 'settings', name: '系统设置', icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>', link: 'settings.html?v=19' });
         }
+    }
+
+    if (role === 'Interviewer' || role === 'HiringManager') {
+        filteredItems.push({
+            id: 'my-screening',
+            name: '我的待筛选',
+            icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M4 4h16v2H4zm0 5h16v2H4zm0 5h10v2H4zm0 5h10v2H4z"/></svg>',
+            link: 'my-screening.html?v=1'
+        });
     }
 
     let html = `
@@ -118,14 +133,27 @@ function renderSidebar(activeId) {
 
     filteredItems.forEach(item => {
         const activeClass = item.id === activeId ? 'active' : '';
-        html += `<a href="${item.link}" class="nav-item ${activeClass}">
+        const badge = item.id === 'my-screening' && role === 'Interviewer'
+            ? '<span class="nav-item-dot" id="pending-screening-dot" aria-label="有未处理待筛选简历" style="position:absolute;top:8px;left:29px;width:8px;height:8px;border-radius:50%;background:#ff453a;box-shadow:0 0 0 2px #1c1c1e" hidden></span>'
+            : '';
+        html += `<a href="${item.link}" class="nav-item ${activeClass}" style="${item.id === 'my-screening' ? 'position:relative' : ''}">
                     ${item.icon}
                     <span class="nav-text">${item.name}</span>
+                    ${badge}
                  </a>`;
     });
 
     html += `</nav>`;
     container.innerHTML = html;
+    if (role === 'Interviewer') {
+        authFetch('/api/interviewer/pending-screening/count')
+            .then(response => response.ok ? response.json() : null)
+            .then(data => {
+                const dot = document.getElementById('pending-screening-dot');
+                if (dot && data) dot.hidden = !(data.count > 0);
+            })
+            .catch(() => {});
+    }
 }
 
 function renderHeader() {
@@ -202,7 +230,7 @@ function showToast(message, type = 'success') {
     }
     
     toast.innerHTML = `<span style="display:flex;align-items:center;gap:8px;">${icon} ${message}</span>`;
-    document.body.appendChild(toast);
+    (document.querySelector('dialog[open]') || document.body).appendChild(toast);
 
     requestAnimationFrame(() => toast.classList.add('active'));
 
@@ -410,8 +438,8 @@ function renderScheduleDrawer() {
     <div class="drawer-overlay" id="globalScheduleDrawerOverlay" onclick="closeScheduleDrawer(event)"></div>
     <div class="drawer" id="globalScheduleDrawer">
         <div class="drawer-header">
-            <h2 class="drawer-title">安排新面试</h2>
-            <button class="drawer-close" onclick="closeScheduleDrawer()">
+            <h2 class="drawer-title">安排面试</h2>
+            <button class="drawer-close" aria-label="关闭排期" onclick="closeScheduleDrawer()">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
             </button>
         </div>
@@ -432,48 +460,80 @@ function renderScheduleDrawer() {
                     <input type="email" id="drawerCandidateEmail" readonly placeholder="候选人邮箱自动填入" style="width:100%; padding:12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); margin-bottom: 12px; background:var(--bg-color);">
                 </div>
 
+                <div class="form-group">
+                    <label for="drawerInterviewType">面试形式</label>
+                    <select class="form-control" id="drawerInterviewType" onchange="updateDrawerInterviewType()">
+                        <option value="onsite">现场面试</option><option value="online">线上面试</option><option value="phone">电话面试</option>
+                    </select>
+                </div>
+
                 <div class="drawer-date-row" style="display: flex; gap: 16px; margin-bottom: 24px;">
                     <div class="form-group" style="flex: 1;">
-                        <label style="display:block; margin-bottom:8px; font-size:14px; font-weight:500;">面试日期</label>
+                        <label for="drawerInterviewDate">面试日期</label>
                         <input type="date" id="drawerInterviewDate" style="width:100%; padding:12px; border:1px solid var(--border-color); border-radius:var(--radius-sm);" onchange="loadDrawerAvailability()">
                     </div>
-                    <div class="form-group" style="flex: 1;">
+                    <div class="form-group" style="flex:1;">
+                        <label for="drawerInterviewTime">开始时间</label>
+                        <input type="time" id="drawerInterviewTime" step="900" value="09:00" oninput="updateAgendaSelection()">
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label for="drawerDuration">时长（分钟）</label>
+                        <input type="number" id="drawerDuration" list="durationMinutes" min="1" max="480" value="60" oninput="updateAgendaSelection()">
+                        <datalist id="durationMinutes">${[15,30,45,60,90,120,150,180].map(n => '<option value="'+n+'">'+n+' 分钟</option>').join('')}</datalist>
+                    </div>
+                </div>
+                    <div class="form-group">
                         <label style="display:block; margin-bottom:8px; font-size:14px; font-weight:500;">
                             面试官
                         </label>
+                        <div class="interviewer-picker" id="drawerInterviewerPicker">
+                            <input type="search" id="drawerInterviewerSearch" class="form-control" placeholder="输入姓名或邮箱选择面试官" autocomplete="off" aria-label="搜索面试官" aria-expanded="false" onfocus="setDrawerPickerOpen(true)" oninput="filterDrawerPeople()">
+                            <div class="interviewer-picker-panel" id="drawerInterviewerPanel" hidden>
+                                <section><div class="picker-heading">团队成员</div><div id="drawerInterviewerOptions" role="listbox" aria-label="面试官（可多选）" aria-multiselectable="true">加载中...</div></section>
+                                <section><div class="picker-heading">已选择 <span id="drawerSelectedCount">0</span></div><div id="drawerInterviewerChips" aria-live="polite"></div></section>
+                            </div>
+                        </div>
+                        <div id="drawerInterviewerSummary" class="picker-summary"></div>
                         <input type="hidden" id="drawerInterviewerSelect">
-                        <div id="drawerInterviewerOptions" role="group" aria-label="面试官" style="display:flex; flex-wrap:wrap; gap:8px; max-height:160px; overflow:auto;">加载中...</div>
                     </div>
-                </div>
 
-                <div class="form-group" style="margin-bottom: 24px;">
-                    <label style="display:block; margin-bottom:8px; font-size:14px; font-weight:500;">
-                        面试地点 / 会议链接
-                    </label>
-                    <input id="drawerLocation" placeholder="填写地点或已创建的会议链接" style="width:100%; padding:12px; border:1px solid var(--border-color); border-radius:var(--radius-sm);">
+                <div class="form-group" id="drawerOnsiteLocationGroup">
+                    <label for="drawerLocation">面试地点</label>
+                    <select id="drawerLocation" class="form-control"><option value="">选择面试地点</option></select>
+                </div>
+                <div class="form-group" id="drawerOnlineMeetingGroup" hidden>
+                    <label for="drawerMeetingLink">飞书线上会议</label>
+                    <input id="drawerMeetingLink" readonly placeholder="确认安排后自动创建日程并生成会议链接">
+                    <small id="drawerMeetingStatus" role="status">将使用面试官授权的飞书账号创建日程。</small>
+                </div>
+                <div class="form-group" id="drawerPhoneInfoGroup" hidden>
+                    <label>电话面试</label>
+                    <p class="muted" style="margin:0;">无需额外地点或会议链接设置。</p>
                 </div>
             </div>
 
             <!-- Right Sidebar Area -->
             <div class="drawer-sidebar">
-                <h3 style="margin-top: 0; font-size: 15px; margin-bottom: 8px; color: var(--text-primary);">面试官日程情况</h3>
-                <p style="font-size: 12px; color: var(--text-secondary); margin-top: 0; margin-bottom: 24px;">
-                    <span id="drawerAvailabilityStatus" role="status">请选择日期与面试官。飞书日历尚未接入。</span>
-                </p>
+                <div class="agenda-heading"><strong>面试官日历</strong><small>GMT+8</small></div>
+                <div class="agenda-nav">
+                    <button type="button" class="btn" title="前一天" aria-label="前一天" onclick="moveAgendaDate(-1)">‹</button>
+                    <strong id="agendaDate"></strong>
+                    <button type="button" class="btn" title="后一天" aria-label="后一天" onclick="moveAgendaDate(1)">›</button>
+                    <button type="button" class="btn" onclick="moveAgendaDate(0)">今天</button>
+                </div>
+                <p id="drawerAvailabilityStatus" class="agenda-status" role="status"></p>
 
-                <div id="drawerAvailabilityBlocks" style="display: flex; flex-direction: column; gap: 12px; flex: 1; overflow-y: auto;">
+                <div class="agenda-legend"><span class="agenda-free">空闲</span><span class="agenda-busy">占用</span><span class="agenda-unknown">未确认</span></div>
+                <div id="drawerAvailabilityBlocks" style="flex: 1; overflow: auto;">
                     <div style="border: 1px dashed var(--border-color); border-radius: var(--radius-sm); height: 80px; display: flex; align-items: center; justify-content: center; color: #C7C7CC; font-size: 13px; text-align: center; padding: 20px;">
                         暂无数据<br>等待条件选择
                     </div>
                 </div>
                 
-                <div style="margin-top: 24px; font-size: 12px; color: var(--text-secondary); display: flex; gap: 16px; justify-content: center;">
-                    <span style="display: flex; align-items: center; gap: 6px;"><span style="width:8px; height:8px; border-radius:4px; background:#34C759;"></span> 可选</span>
-                    <span style="display: flex; align-items: center; gap: 6px;"><span style="width:8px; height:8px; border-radius:4px; background:#FF3B30;"></span> 忙碌</span>
-                </div>
             </div>
         </div>
         <div class="drawer-footer">
+            <span id="agendaSelection" role="status"></span>
             <button class="btn" style="padding: 10px 24px;" onclick="closeScheduleDrawer()">取消</button>
             <button class="btn btn-primary" id="drawerSubmitBtn" style="padding: 10px 24px;" onclick="submitDrawerSchedule()">确认安排</button>
         </div>
@@ -486,35 +546,20 @@ let currentDrawerCandidateId = null;
 let currentDrawerCandidateJob = null;
 let drawerAvailabilityRequest = 0;
 let drawerBookingPending = false;
+let drawerInterviewerDirectory = [];
+let drawerSelectedInterviewers = [];
 
 async function loadDrawerPeople() {
     const options = document.getElementById('drawerInterviewerOptions');
     try {
-        const response = await fetch('/api/settings/interviewers');
+        const response = await fetch('/api/calendar/interviewers');
         if (!response.ok) throw new Error('加载失败');
         const people = await response.json();
         if (!options.isConnected) return;
-        options.replaceChildren();
+        drawerInterviewerDirectory = people;
+        drawerSelectedInterviewers = [];
+        renderDrawerPeople();
         if (!people.length) options.textContent = '暂无面试官，请管理员先配置。';
-        people.forEach(person => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'btn';
-            button.textContent = person.name;
-            button.setAttribute('aria-pressed', 'false');
-            button.addEventListener('click', () => {
-                if (drawerBookingPending) return;
-                const field = document.getElementById('drawerInterviewerSelect');
-                field.value = person.id;
-                field.dataset.name = person.name;
-                options.querySelectorAll('button').forEach(item => {
-                    item.classList.toggle('btn-primary', item === button);
-                    item.setAttribute('aria-pressed', String(item === button));
-                });
-                loadDrawerAvailability();
-            });
-            options.append(button);
-        });
     } catch (_) {
         if (options.isConnected) {
             options.textContent = '面试官加载失败。';
@@ -545,9 +590,116 @@ async function loadDrawerPeople() {
     }
 }
 
+function renderDrawerPeople() {
+    const options = document.getElementById('drawerInterviewerOptions');
+    if (!options?.isConnected) return;
+    const query = document.getElementById('drawerInterviewerSearch').value.trim().toLocaleLowerCase();
+    options.replaceChildren();
+    const visible = drawerInterviewerDirectory.filter(person =>
+        `${person.name} ${person.email || ''} ${person.department || ''}`.toLocaleLowerCase().includes(query));
+    visible.forEach(person => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'picker-person';
+            const avatar = document.createElement('span');
+            avatar.className = 'picker-avatar';
+            avatar.textContent = person.name.slice(0, 1);
+            const info = document.createElement('span');
+            info.className = 'picker-person-info';
+            const name = document.createElement('strong');
+            name.textContent = person.name;
+            const detail = document.createElement('small');
+            detail.textContent = [person.email, person.department, person.calendar_linked === false ? '飞书日历未绑定' : ''].filter(Boolean).join(' · ');
+            const mark = document.createElement('span');
+            mark.textContent = drawerSelectedInterviewers.some(item => item.id === person.id) ? '✓' : '';
+            info.append(name, detail);
+            button.append(avatar, info, mark);
+            button.setAttribute('role', 'option');
+            button.setAttribute('aria-selected', String(drawerSelectedInterviewers.some(item => item.id === person.id)));
+            button.addEventListener('click', () => {
+                if (drawerBookingPending) return;
+                const index = drawerSelectedInterviewers.findIndex(item => item.id === person.id);
+                if (index >= 0) drawerSelectedInterviewers.splice(index, 1);
+                else if (drawerSelectedInterviewers.length < 20) drawerSelectedInterviewers.push(person);
+                else {
+                    if (window.showToast) window.showToast('一场面试最多选择 20 位面试官', 'warning');
+                    return;
+                }
+                renderDrawerPeople();
+                renderDrawerInterviewerChips();
+                loadDrawerAvailability();
+            });
+            options.append(button);
+        });
+    if (!visible.length) options.textContent = '没有匹配的面试官';
+}
+
+function filterDrawerPeople() {
+    setDrawerPickerOpen(true);
+    renderDrawerPeople();
+}
+
+function setDrawerPickerOpen(open) {
+    const panel = document.getElementById('drawerInterviewerPanel');
+    const input = document.getElementById('drawerInterviewerSearch');
+    if (!panel || !input) return;
+    panel.hidden = !open;
+    input.setAttribute('aria-expanded', String(open));
+}
+
+function renderDrawerInterviewerChips() {
+    const chips = document.getElementById('drawerInterviewerChips');
+    const field = document.getElementById('drawerInterviewerSelect');
+    const summary = document.getElementById('drawerInterviewerSummary');
+    if (!chips || !field) return;
+    chips.replaceChildren();
+    summary.replaceChildren();
+    if (drawerSelectedInterviewers.length) {
+        const count = document.createElement('strong');
+        count.textContent = `已选 ${drawerSelectedInterviewers.length} 位`;
+        summary.append(count);
+    }
+    drawerSelectedInterviewers.forEach(person => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'picker-selected';
+        chip.textContent = `${person.name} ×`;
+        chip.setAttribute('aria-label', `移除面试官 ${person.name}`);
+        const remove = () => {
+            if (drawerBookingPending) return;
+            drawerSelectedInterviewers = drawerSelectedInterviewers.filter(item => item.id !== person.id);
+            renderDrawerPeople();
+            renderDrawerInterviewerChips();
+            loadDrawerAvailability();
+        };
+        chip.onclick = remove;
+        chips.append(chip);
+        const visibleChip = chip.cloneNode(true);
+        visibleChip.onclick = remove;
+        visibleChip.className = 'picker-summary-chip';
+        summary.append(visibleChip);
+    });
+    document.getElementById('drawerSelectedCount').textContent = drawerSelectedInterviewers.length;
+    field.value = drawerSelectedInterviewers.map(person => person.id).join(',');
+    field.dataset.name = drawerSelectedInterviewers.map(person => person.name).join('、');
+}
+
+document.addEventListener('click', event => {
+    if (!event.target.closest?.('#drawerInterviewerPicker')) setDrawerPickerOpen(false);
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && document.getElementById('drawerInterviewerPanel')?.hidden === false) {
+        event.preventDefault();
+        event.stopPropagation();
+        setDrawerPickerOpen(false);
+        document.getElementById('drawerInterviewerSearch')?.focus();
+    }
+}, true);
+
 function openScheduleDrawer(candidateName = '', candidateEmail = '', candidateJob = '', candidateId = null) {
     if (drawerBookingPending) return;
     drawerAvailabilityRequest++;
+    drawerSelectedInterviewers = [];
     document.getElementById('globalScheduleDrawerOverlay')?.remove();
     document.getElementById('globalScheduleDrawer')?.remove();
     currentDrawerCandidateId = candidateId;
@@ -586,6 +738,12 @@ function openScheduleDrawer(candidateName = '', candidateEmail = '', candidateJo
     }
 
     loadDrawerPeople();
+    loadDrawerLocations();
+    document.getElementById('drawerMeetingLink').value = '';
+    document.getElementById('drawerMeetingStatus').textContent = '确认安排时创建招聘日历日程。';
+    document.getElementById('drawerInterviewType').value = 'onsite';
+    updateDrawerInterviewType();
+    moveAgendaDate(0);
 
     // 稍微延迟一帧触发CSS动画
     requestAnimationFrame(() => {
@@ -601,6 +759,7 @@ function closeScheduleDrawer(e) {
     const drawer = document.getElementById('globalScheduleDrawer');
     if (overlay) overlay.classList.remove('active');
     if (drawer) drawer.classList.remove('active');
+    drawer?.closest('dialog[open]')?.close();
     drawerAvailabilityRequest++;
     setTimeout(() => {
         if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
@@ -617,41 +776,104 @@ function updateDrawerCandidateEmail() {
     currentDrawerCandidateJob = option?.dataset.job || '';
 }
 
+function updateDrawerInterviewType() {
+    const type = document.getElementById('drawerInterviewType').value;
+    document.getElementById('drawerOnsiteLocationGroup').hidden = type !== 'onsite';
+    document.getElementById('drawerOnlineMeetingGroup').hidden = type !== 'online';
+    document.getElementById('drawerPhoneInfoGroup').hidden = type !== 'phone';
+}
+
+async function loadDrawerLocations() {
+    const select = document.getElementById('drawerLocation');
+    if (!select) return;
+    try {
+        const response = await fetch('/api/settings/locations');
+        if (!response.ok) throw new Error('地点加载失败');
+        const locations = await response.json();
+        if (!select.isConnected) return;
+        select.replaceChildren(new Option('选择面试地点', ''));
+        locations.filter(location => location.type !== '线上').forEach(location => {
+            select.add(new Option(location.name, location.name));
+        });
+    } catch (_) {
+        if (select.isConnected) select.replaceChildren(new Option('面试地点加载失败，请稍后重试', ''));
+    }
+}
+
+function moveAgendaDate(offset) {
+    const field = document.getElementById('drawerInterviewDate');
+    const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Shanghai'}).format(new Date());
+    field.value = offset ? field.value || today : today;
+    if (offset > 0) field.stepUp();
+    if (offset < 0) field.stepDown();
+    loadDrawerAvailability();
+}
+
 async function loadDrawerAvailability() {
     const requestId = ++drawerAvailabilityRequest;
     const date = document.getElementById('drawerInterviewDate').value;
-    const interviewer = document.getElementById('drawerInterviewerSelect').value;
+    const interviewerIds = drawerSelectedInterviewers.map(person => person.id);
     const statusText = document.getElementById('drawerAvailabilityStatus');
     const container = document.getElementById('drawerAvailabilityBlocks');
+    document.getElementById('agendaDate').textContent = date || '选择日期';
+    document.getElementById('agendaSelection').textContent = '';
     container.replaceChildren();
-    if (!date || !interviewer) {
-        statusText.textContent = '请选择日期与面试官。飞书日历尚未接入。';
+    if (!date || !interviewerIds.length) {
+        statusText.textContent = '请选择日期与至少一位面试官以查询档期。';
         return;
     }
     statusText.textContent = '正在检查档期...';
     
     try {
-        const response = await fetch(`/api/calendar/freebusy?${new URLSearchParams({interviewer_id: interviewer, date})}`);
+        const query = new URLSearchParams({date, slot_minutes: '30'});
+        interviewerIds.forEach(id => query.append('interviewer_ids', id));
+        const response = await fetch(`/api/calendar/freebusy/batch?${query}`);
         if (!response.ok) throw new Error("Failed to fetch slots");
         const data = await response.json();
         if (requestId !== drawerAvailabilityRequest || !container.isConnected) return;
-        statusText.textContent = data.message;
-        data.slots.forEach(slot => {
-            const label = document.createElement('label');
-            label.style.cssText = 'border:1px solid var(--border-color);padding:12px;border-radius:4px;display:flex;align-items:center;gap:8px;font-size:13px;';
-            const radio = document.createElement('input');
-            radio.type = 'radio';
-            radio.name = 'drawerTimeSlot';
-            radio.value = slot.time;
-            radio.disabled = !slot.isFree;
-            label.style.opacity = slot.isFree ? '1' : '0.5';
-            label.append(radio, document.createTextNode(`${slot.time} · ${slot.label}`));
-            container.append(label);
-            radio.addEventListener('change', () => {
-                container.querySelectorAll('label').forEach(item => item.style.borderColor = 'var(--border-color)');
-                label.style.borderColor = 'var(--primary-color)';
-            });
+        const calendars = data.interviewers || [];
+        if (calendars.length !== interviewerIds.length ||
+            calendars.some(calendar => calendar.slots?.length !== 48)) throw new Error('Incomplete calendars');
+        const grid = document.createElement('div');
+        grid.className = 'agenda-grid';
+        grid.style.setProperty('--people', calendars.length);
+        statusText.textContent = calendars
+            .filter(calendar => calendar.external_status !== 'connected')
+            .map(calendar => `${calendar.interviewer_name}：${calendar.message}`)
+            .join('；');
+        const heading = document.createElement('div');
+        heading.className = 'agenda-grid-row agenda-grid-heading';
+        const timeHeading = document.createElement('strong');
+        timeHeading.textContent = '时间';
+        heading.append(timeHeading);
+        calendars.forEach(calendar => {
+            const name = document.createElement('strong');
+            name.textContent = calendar.interviewer_name;
+            name.title = calendar.interviewer_name;
+            heading.append(name);
         });
+        grid.append(heading);
+        calendars[0].slots.forEach((slot, index) => {
+            const row = document.createElement('div');
+            row.className = 'agenda-grid-row';
+            row.dataset.minute = String(index * 30);
+            if (slot.time.endsWith(':00')) row.classList.add('agenda-hour');
+            const time = document.createElement('time');
+            time.textContent = slot.time;
+            row.append(time);
+            calendars.forEach(calendar => {
+                const state = document.createElement('span');
+                const cell = calendar.slots[index];
+                state.title = `${calendar.interviewer_name} ${slot.time} ${cell?.label || '未返回'}`;
+                state.setAttribute('aria-label', state.title);
+                const busy = cell?.local_busy || cell?.external_busy;
+                state.className = `agenda-cell ${busy ? 'agenda-busy' : cell?.isFree && calendar.external_status === 'connected' ? 'agenda-free' : 'agenda-unknown'}`;
+                row.append(state);
+            });
+            grid.append(row);
+        });
+        container.append(grid);
+        updateAgendaSelection();
     } catch(e) {
         if (requestId !== drawerAvailabilityRequest || !container.isConnected) return;
         statusText.textContent = '获取档期失败，尚未确认空闲时间。';
@@ -664,21 +886,59 @@ async function loadDrawerAvailability() {
     }
 }
 
+function updateAgendaSelection() {
+    const date = document.getElementById('drawerInterviewDate')?.value;
+    const start = document.getElementById('drawerInterviewTime')?.value;
+    const duration = Number(document.getElementById('drawerDuration')?.value || 0);
+    const status = document.getElementById('drawerAvailabilityStatus');
+    const rows = [...document.querySelectorAll('#drawerAvailabilityBlocks .agenda-grid-row[data-minute]')];
+    rows.forEach(row => row.classList.remove('agenda-selected'));
+    if (!date || !start || !duration) return;
+    const [hours, minutes] = start.split(':').map(Number);
+    const startMinute = hours * 60 + minutes;
+    const endMinute = startMinute + duration;
+    rows.forEach(row => {
+        const minute = Number(row.dataset.minute);
+        row.classList.toggle('agenda-selected', minute < endMinute && minute + 30 > startMinute);
+        row.style.setProperty('--preview-start', Math.max(0, (startMinute - minute) / 30 * 100) + '%');
+        row.style.setProperty('--preview-end', Math.max(0, (minute + 30 - endMinute) / 30 * 100) + '%');
+    });
+    const endLabel = `${String(Math.floor((endMinute % 1440) / 60)).padStart(2, '0')}:${String(endMinute % 60).padStart(2, '0')}`;
+    const crossesDay = endMinute > 1440;
+    const selection = document.getElementById('agendaSelection');
+    if (selection) selection.textContent = crossesDay ? '面试时段不能跨越次日' : `${date}　${start}–${endLabel}`;
+    const overlapsBusy = rows.some(row => {
+        const minute = Number(row.dataset.minute);
+        if (minute >= endMinute || minute + 30 <= startMinute) return false;
+        return [...row.querySelectorAll('.agenda-cell')].some(cell => cell.classList.contains('agenda-busy'));
+    });
+    if (overlapsBusy && selection) selection.textContent += ' · 涉及占用时段';
+    rows.find(row => row.classList.contains('agenda-selected'))?.scrollIntoView({block:'nearest'});
+}
+
 async function submitDrawerSchedule() {
     if (drawerBookingPending) return;
     const date = document.getElementById('drawerInterviewDate').value;
-    const interviewer = document.getElementById('drawerInterviewerSelect').value;
-    const slotRadio = document.querySelector('input[name="drawerTimeSlot"]:checked');
-    
-    if (!date || !interviewer || !slotRadio || slotRadio.disabled || !currentDrawerCandidateId) {
-        if(window.showToast) window.showToast("请完整选择面试日期、面试官和时间段", "error");
+    const time = document.getElementById('drawerInterviewTime').value;
+    const duration = Number(document.getElementById('drawerDuration').value);
+    const interviewType = document.getElementById('drawerInterviewType').value;
+    const interviewerIds = drawerSelectedInterviewers.map(person => person.id);
+    const locationSelect = document.getElementById('drawerLocation');
+    const location = interviewType === 'onsite' ? locationSelect.value.trim()
+        : interviewType === 'online' ? '飞书线上面试（创建中）' : '电话面试';
+    if (!date || !time || !Number.isInteger(duration) || duration < 1 || duration > 480 || !interviewerIds.length || !currentDrawerCandidateId ||
+        (interviewType === 'onsite' && !location)) {
+        if(window.showToast) window.showToast("请填写日期、开始时间、时长，选择面试官和面试地点", "error");
         return;
     }
-    
-    const time = slotRadio.value;
+    const [hours, minutes] = time.split(':').map(Number);
+    const endMinutes = hours * 60 + minutes + duration;
+    if (endMinutes > 1440) {
+        if(window.showToast) window.showToast("面试结束时间不能跨到次日", "error");
+        return;
+    }
     const start_time = `${date}T${time}:00`;
-    const [hour, min] = time.split(':');
-    const end_time = `${date}T${String(parseInt(hour)+1).padStart(2, '0')}:${min}:00`;
+    const end_time = new Date(Date.parse(start_time + 'Z') + duration * 60000).toISOString().slice(0, 19);
 
     const btn = document.getElementById('drawerSubmitBtn');
     const originalText = btn.innerText;
@@ -692,24 +952,34 @@ async function submitDrawerSchedule() {
     try {
         const payload = {
             candidate_id: currentDrawerCandidateId,
-            interviewer_id: Number(interviewer),
-            interviewer_name: document.getElementById('drawerInterviewerSelect').dataset.name,
+            interviewer_ids: interviewerIds,
             job_title: currentDrawerCandidateJob || '未知',
             start_time: start_time,
             end_time: end_time,
-            location: document.getElementById('drawerLocation').value.trim() || '待确认'
+            location,
+            interview_type: interviewType,
         };
 
-        const response = await fetch('/api/interviews', {
+        const response = await fetch('/api/interviews/bulk', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
         
         if (response.ok) {
-            if(window.showToast) window.showToast("面试已保存；尚未同步飞书日程，请另行确认邀约。", "success");
+            const saved = await response.json();
+            const notices = saved.map(item => item.feishu_notification).filter(Boolean);
+            const sent = notices.filter(item => item.status === 'sent').length;
+            const meetingCreated = saved.some(item => item.feishu_event_id);
+            const message = `面试已保存，已安排 ${saved.length} 位面试官；${interviewType === 'online' ? (meetingCreated ? '飞书会议已创建；' : '飞书会议未能确认创建，请查看面试记录；') : ''}飞书通知已发送 ${sent} 份。`;
             drawerBookingPending = false;
-            closeScheduleDrawer();
+            if (interviewType === 'online' && saved[0]?.meeting_url) {
+                document.getElementById('drawerMeetingLink').value = saved[0].meeting_url;
+                document.getElementById('drawerMeetingStatus').textContent = '飞书日程已创建';
+                btn.dataset.saved = 'true';
+            } else closeScheduleDrawer();
+            if(window.showToast) window.showToast(message, sent < saved.length ? "warning" : "success");
+            window.dispatchEvent(new CustomEvent('interview-scheduled', { detail: saved }));
         } else {
             const data = await response.json();
             if(window.showToast) window.showToast(`安排失败: ${data.detail || '未知错误'}`, "error");
@@ -721,7 +991,11 @@ async function submitDrawerSchedule() {
     } finally {
         drawerBookingPending = false;
         controls.forEach((control, index) => control.disabled = disabledStates[index]);
-        btn.innerText = originalText;
+        btn.innerText = btn.dataset.saved ? '完成' : originalText;
+        if (btn.dataset.saved) {
+            controls.filter(control => control.closest('.drawer-form') && control.id !== 'drawerMeetingLink').forEach(control => control.disabled = true);
+            btn.onclick = () => closeScheduleDrawer();
+        }
         btn.disabled = false;
     }
 }

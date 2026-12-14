@@ -543,6 +543,72 @@ body {
   min-width: 0;
 }
 
+#globalScheduleDrawer { width:min(980px,100vw); right:-980px; }
+#globalScheduleDrawer.active { right:0; }
+#globalScheduleDrawer .drawer-header, #globalScheduleDrawer .drawer-footer { padding:14px 24px; }
+#globalScheduleDrawer .drawer-form { padding:20px 24px; }
+#globalScheduleDrawer .drawer-sidebar { width:55%; min-width:0; padding:20px; background:#f7f9fc; }
+#globalScheduleDrawer .drawer-form .form-group { margin-bottom:14px !important; }
+#globalScheduleDrawer .drawer-date-row .form-group { margin-bottom:0 !important; }
+#globalScheduleDrawer .drawer-date-row { margin-bottom:14px !important; }
+#globalScheduleDrawer .drawer-form label { display:block; margin-bottom:8px; font-size:14px; font-weight:500; }
+#globalScheduleDrawer .drawer-form input, #globalScheduleDrawer .drawer-form select { margin-bottom:0 !important; }
+#drawerDuration { min-height:42px; padding:8px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--card-bg); font:inherit; }
+#drawerInterviewTime, #drawerInterviewType, #drawerLocation { min-height:42px; padding:8px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--card-bg); font:inherit; width:100%; }
+#drawerOnlineMeetingGroup small { display:block; margin-top:6px; color:var(--text-secondary); }
+#drawerOnlineMeetingGroup[hidden], #drawerOnsiteLocationGroup[hidden], #drawerPhoneInfoGroup[hidden] { display:none; }
+.interviewer-picker { position:relative; }
+.interviewer-picker input { width:100%; padding:10px 12px; border:1px solid var(--border-color); border-radius:4px; }
+.interviewer-picker-panel { position:absolute; z-index:20; top:calc(100% + 6px); left:0; width:100%; display:grid; grid-template-columns:1fr 1fr; background:#fff; border:1px solid #dfe3e8; border-radius:6px; box-shadow:0 8px 24px rgba(20,30,50,.16); }
+.interviewer-picker-panel[hidden] { display:none; }
+.interviewer-picker-panel section { min-width:0; max-height:260px; overflow:auto; padding:8px; }
+.interviewer-picker-panel section + section { border-left:1px solid #e5e8ec; }
+.picker-heading { color:#778391; font-size:12px; padding:7px; }
+.picker-person { display:flex; align-items:center; gap:9px; width:100%; border:0; background:#fff; text-align:left; padding:8px; border-radius:4px; cursor:pointer; }
+.picker-person:hover, .picker-person[aria-selected="true"] { background:#eef5ff; }
+.picker-avatar { display:grid; place-items:center; flex:0 0 32px; height:32px; color:#fff; background:#1677ff; border-radius:50%; }
+.picker-person-info { min-width:0; flex:1; display:flex; flex-direction:column; gap:3px; }
+.picker-person-info small { color:#778391; overflow-wrap:anywhere; }
+.picker-selected { display:block; width:100%; border:0; border-radius:4px; text-align:left; background:#f4f7fb; padding:8px; margin-bottom:4px; cursor:pointer; }
+.picker-summary { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px; font-size:12px; color:#174878; }
+.picker-summary:empty { display:none; }
+.picker-summary-chip { max-width:100%; overflow-wrap:anywhere; border:1px solid #aacdf8; border-radius:5px; background:#eaf3ff; color:#174878; padding:5px 8px; font:inherit; cursor:pointer; }
+.agenda-heading, .agenda-nav { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+.agenda-heading { justify-content:space-between; }
+.agenda-heading small { color:#667085; }
+.agenda-nav strong { flex:1; text-align:center; font-size:14px; }
+.agenda-status { margin:0 0 10px; padding:8px 10px; max-height:84px; overflow:auto; overflow-wrap:anywhere; border-left:2px solid #95accc; background:#eef3fa; color:#435671; font-size:12px; line-height:1.5; }
+.agenda-status:empty { display:none; }
+#drawerAvailabilityBlocks { min-height:0; border:1px solid #dfe5ed; border-radius:6px; background:var(--card-bg); }
+.agenda-legend { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; font-size:12px; }
+.agenda-legend span { padding:3px 8px; border:1px solid #dfe3e8; border-radius:4px; }
+.agenda-grid { min-width:max(100%, calc(76px + 110px * var(--people))); }
+.agenda-grid-row { display:grid; grid-template-columns:76px repeat(var(--people), minmax(110px, 1fr)); min-height:34px; border-top:1px solid #edf0f3; }
+.agenda-grid-heading { position:sticky; top:0; z-index:1; background:#fff; }
+.agenda-grid-heading strong { padding:7px; overflow-wrap:anywhere; font-size:12px; }
+.agenda-hour { border-top-color:#cbd2dc; }
+.agenda-grid-row time { display:flex; align-items:center; padding-inline:7px; font-size:12px; font-variant-numeric:tabular-nums; color:var(--text-secondary); }
+.agenda-cell { border-left:1px solid #dfe3e8; }
+#drawerDuration, #drawerMeetingLink { width:100%; box-sizing:border-box; }
+#globalScheduleDrawer .drawer-date-row { flex-wrap:wrap; }
+#globalScheduleDrawer .drawer-date-row .form-group { min-width:95px; }
+.agenda-free { background:#fff; color:#19568c; }
+.agenda-busy { background:#cbd7e7; color:#344258; }
+.agenda-unknown { background:repeating-linear-gradient(135deg,#f7f8fa 0 5px,#e8edf4 5px 10px); color:#47556a; }
+.agenda-selected .agenda-cell { position:relative; }
+.agenda-selected .agenda-cell::after { content:""; position:absolute; inset:var(--preview-start) 0 var(--preview-end); background:rgba(22,160,93,.18); border-left:3px solid #168652; pointer-events:none; }
+.agenda-slot { display:grid; grid-template-columns:48px 16px 1fr; align-items:center; gap:8px; min-height:44px; padding:6px; border-top:1px solid #e5e8ec; cursor:pointer; font-size:13px; }
+.agenda-slot time { color:#566270; font-variant-numeric:tabular-nums; }
+.agenda-slot:has(input:disabled) { background:#f1f2f4; color:#626974; cursor:default; }
+.agenda-slot:has(input:checked) { background:#eaf3ff; box-shadow:inset 3px 0 #1677ff; color:#135cb8; }
+#agendaSelection { margin-right:auto; align-self:center; font-size:13px; }
+@media (max-width:640px) {
+  #globalScheduleDrawer .drawer-sidebar { width:100%; }
+  #globalScheduleDrawer .drawer-date-row { flex-direction:row; }
+  #drawerAvailabilityBlocks { max-height:44dvh; }
+  #globalScheduleDrawer .drawer-footer { flex-wrap:wrap; }
+}
+
 @media (max-width: 640px) {
   .drawer-body {
     display: block;

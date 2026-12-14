@@ -4,14 +4,16 @@ function candidateProfileValue(value) {
 }
 
 function extractCandidateMetaFromText(cand) {
-    const resume = String(cand.raw_text || '').normalize('NFKC');
+    const resume = String(cand.raw_text || '').normalize('NFKC').replace(/⻬/g, '齐');
     const labelledName = resume.match(/(?:^|[\n|｜【])\s*(?:姓名|Name)\s*[:：]\s*([\u4e00-\u9fff·]{2,20}|[A-Za-z][A-Za-z .'-]{1,79})[ \t]*(?=$|[\n|｜】])/im);
     let name = candidateProfileValue(cand.name);
-    if (/\.pdf$/i.test(name) || ['AI 解析异常', '姓名待补充'].includes(name)) name = '';
+    const sectionNames = ['教育经历', '教育背景', '工作经历', '项目经历', '实习经历', '个人技能', '专业技能', '个人简历', '个人简介', '基本信息', '自我评价'];
+    if (/\.pdf$/i.test(name) || ['AI 解析异常', '姓名待补充', ...sectionNames].includes(name)) name = '';
     if (!name && labelledName) name = labelledName[1].trim();
-    const bilingualHeader = resume.trimStart().split('\n')[0].trim().match(/^([\u4e00-\u9fff·]{2,4})[ \t]+[A-Za-z][A-Za-z .'-]+$/);
+    const bilingualHeader = resume.trimStart().split('\n')[0].trim().match(/^([\u4e00-\u9fff](?: *[\u4e00-\u9fff·]){1,3})[ \t]*[A-Za-z][A-Za-z .'-]+$/);
     if (!name && bilingualHeader && /@|1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/.test(resume.slice(0, 500))) {
-        name = bilingualHeader[1];
+        const headerName = bilingualHeader[1].replace(/ /g, '');
+        if (!sectionNames.includes(headerName)) name = headerName;
     }
 
     let phone = candidateProfileValue(cand.phone);

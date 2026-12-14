@@ -430,7 +430,7 @@
                 </div>
                 <h2 style="font-size: 24px; margin: 0 0 16px 0;">投递成功！</h2>
                 <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 32px;">
-                    您的简历已成功提交并进入 Aura 智能解析流程。<br>HR 团队将尽快审阅您的履历。
+                    您的简历已成功提交。<br>HR 团队将尽快审阅您的履历。
                 </p>
                 <button class="btn" onclick="window.close()" style="border-radius: 100px; padding: 12px 32px;">关闭页面</button>
             </div>
@@ -643,7 +643,7 @@
 
             const btn = document.getElementById('submitBtn');
             btn.disabled = true;
-            btn.innerHTML = '<i data-lucide="loader-2" class="spin" style="width:16px;height:16px;vertical-align:middle;margin-right:8px;"></i> 正在上传并解析...';
+            btn.innerHTML = '<i data-lucide="loader-2" class="spin" style="width:16px;height:16px;vertical-align:middle;margin-right:8px;"></i> 正在上传...';
             lucide.createIcons();
 
             const jobTitleText = document.getElementById('jobTitle').textContent;

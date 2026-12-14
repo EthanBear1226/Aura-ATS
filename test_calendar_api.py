@@ -24,6 +24,22 @@ def availability(client, headers, person, day="2026-11-02"):
     return client.get(f"/api/calendar/freebusy?interviewer_id={person.id}&date={day}", headers=headers)
 
 
+def test_recruiter_panel_keeps_distinct_ids(client, db_session, admin_headers, make_auth_headers):
+    person, candidate = seed(db_session)
+    make_auth_headers("panel@test.local", "Recruiter", person.name)
+    url = "/api/calendar/interviewers"
+    rows = client.get(url, headers=admin_headers).json()
+    hr, = [row for row in rows if row["email"] == "panel@test.local"]
+    assert hr["id"] != person.id
+    assert client.get(url, headers=admin_headers).json() == rows
+    item = payload(person, candidate)
+    item["interviewer_ids"] = [person.id, hr["id"]]
+    with patch.dict(os.environ, {"FEISHU_CALENDAR_ENABLED": "false", "FEISHU_NOTIFICATIONS_ENABLED": "false"}):
+        result = client.post("/api/interviews/bulk", json=item, headers=admin_headers)
+    assert result.status_code == 200, result.text
+    assert [row["interviewer_id"] for row in result.json()] == item["interviewer_ids"]
+
+
 def test_calendar_local_overlap_cross_day_and_cancelled(client, db_session, admin_headers):
     person, candidate = seed(db_session)
     for start, end, status in [
@@ -56,6 +72,24 @@ def test_calendar_rejects_invalid_date_missing_and_ambiguous_people(client, db_s
         start_time=datetime(2026, 11, 2, 9), end_time=datetime(2026, 11, 2, 10)))
     db_session.commit()
     assert availability(client, admin_headers, person).status_code == 409
+
+
+def test_calendar_batch_half_hour_slots_preserve_partial_busy_intervals(client, db_session, admin_headers):
+    person, candidate = seed(db_session)
+    db_session.add(models.Interview(
+        candidate_id=candidate.id, interviewer_id=person.id,
+        start_time=datetime(2026, 11, 2, 9, 30), end_time=datetime(2026, 11, 2, 10),
+        status="已安排",
+    ))
+    db_session.commit()
+    path = f"/api/calendar/freebusy/batch?date=2026-11-02&interviewer_ids={person.id}"
+    with patch.dict(os.environ, {"FEISHU_CALENDAR_ENABLED": "false"}):
+        response = client.get(path + "&slot_minutes=30", headers=admin_headers)
+        assert response.status_code == 200
+        slots = {slot["time"]: slot for slot in response.json()["interviewers"][0]["slots"]}
+        assert len(slots) == 48 and slots["09:00"]["isFree"] and slots["09:30"]["local_busy"]
+        assert slots["23:30"]["end_time"] == "2026-11-03T00:00:00"
+        assert client.get(path + "&slot_minutes=15", headers=admin_headers).status_code == 422
 
 
 def test_calendar_identity_admin_only_unique_and_cleanup(client, db_session, admin_headers, make_auth_headers):

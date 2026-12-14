@@ -1,4 +1,5 @@
 import datetime
+from unittest.mock import patch
 import json
 
 import models
@@ -11,7 +12,8 @@ def _valid_pdf_bytes(text="Aura Candidate Resume"):
 
     buffer = BytesIO()
     pdf = canvas.Canvas(buffer)
-    pdf.drawString(100, 750, text)
+    for index, line in enumerate(text.splitlines()):
+        pdf.drawString(100, 750 - index * 18, line)
     pdf.save()
     return buffer.getvalue()
 
@@ -50,11 +52,13 @@ def test_candidate_detail_shows_contacts_directly_for_authorized_roles(
 
 
 def test_candidate_detail_shows_contacts_for_recruiters_and_admins(
-    client, db_session, make_auth_headers,
+    client, db_session, make_auth_headers, share_candidate_job,
 ):
     candidate = _make_candidate(db_session)
     for role in ("Admin", "Recruiter"):
         headers = make_auth_headers(f"{role.lower()}-contacts@test.local", role=role)
+        if role == "Recruiter":
+            share_candidate_job(candidate, "recruiter-contacts@test.local")
         response = client.get(f"/api/candidates/{candidate.id}", headers=headers)
         assert response.status_code == 200, response.text
         assert response.json()["phone"] == candidate.phone
@@ -270,6 +274,7 @@ def test_interview_feedback_requires_assigned_interviewer_and_structured_scores(
     client,
     db_session,
     make_auth_headers,
+    share_candidate_job,
 ):
     candidate = _make_candidate(db_session, name="Feedback Candidate")
     db_session.add(
@@ -316,6 +321,7 @@ def test_interview_feedback_requires_assigned_interviewer_and_structured_scores(
         role="Recruiter",
         name="Feedback HR",
     )
+    share_candidate_job(candidate, "feedback-hr@test.local")
     view = client.get(f"/api/interviews/{interview.id}", headers=hr_headers)
     assert view.status_code == 200, view.text
     hr_cannot_edit = client.patch(
@@ -482,6 +488,7 @@ def test_public_resume_upload_rejects_unknown_and_closed_jobs(client, db_session
     assert closed.status_code == 400
 
 
+@patch.dict("os.environ", RESUME_PARSING_ENABLED="true")
 def test_public_resume_upload_rejects_duplicate_active_application(client, db_session):
     import main
 

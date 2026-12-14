@@ -42,7 +42,13 @@ def test_full_candidate_lifecycle():
     assert test_cand.stage == "初筛"
 
     # 2. 测试 advance (初筛 -> 部门筛选)
+    reviewer = db.query(models.User).filter_by(role="Interviewer").first()
+    if not reviewer:
+        reviewer = models.User(name="测试筛选人", email="flow-reviewer@test.local", role="Interviewer")
+        db.add(reviewer)
+        db.flush()
     req1 = schemas.CandidateTransitionRequest(
+        screening_user_id=reviewer.id,
         action="advance",
         reason="简历符合HC要求，推荐部门初审",
         operator="HR-Alice"

@@ -4,6 +4,44 @@ from sqlalchemy import inspect, text
 import models
 
 
+def recruiter_person(db, user, department_id=None):
+    """Only account IDs establish HR ownership, never a matching display name."""
+    from sqlalchemy.exc import IntegrityError
+    owner = db.query(models.InterviewerAccount).filter_by(user_id=user.id).first()
+    if owner:
+        return db.get(models.Interviewer, owner.interviewer_id)
+    name = user.name or user.email
+    existing = db.query(models.Interviewer).filter_by(name=name).first()
+    try:
+        with db.begin_nested():
+            if existing:
+                freeze_legacy_assignments(db, existing)
+            person = models.Interviewer(name=name[:100], role_type="Recruiter", department_id=department_id)
+            db.add(person)
+            db.flush()
+            db.add(models.InterviewerAccount(interviewer_id=person.id, user_id=user.id))
+        return person
+    except IntegrityError:
+        owner = db.query(models.InterviewerAccount).filter_by(user_id=user.id).first()
+        if not owner:
+            raise
+        return db.get(models.Interviewer, owner.interviewer_id)
+
+
+def sync_recruiters(db):
+    from sqlalchemy import func
+    missing = db.query(models.User, models.Department.id).outerjoin(
+        models.UserInvitation, func.lower(models.UserInvitation.email) == func.lower(models.User.email)
+    ).outerjoin(models.Department, models.Department.name == models.UserInvitation.department).filter(
+        models.User.role == "Recruiter",
+        ~models.User.id.in_(db.query(models.InterviewerAccount.user_id)),
+    ).all()
+    for user, department_id in missing:
+        recruiter_person(db, user, department_id)
+    if missing:
+        db.commit()
+
+
 def upgrade_interview_identity(engine):
     # Introspection works for SQLite and the production SQLAlchemy dialect.
     columns = {column["name"] for column in inspect(engine).get_columns("interviews")}

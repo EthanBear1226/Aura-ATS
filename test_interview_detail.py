@@ -130,7 +130,7 @@ def test_terminal_candidate_and_cancelled_interview_cannot_change_feedback(clien
         assert db_session.query(models.InterviewFeedbackRevision).count() == 0
 
 
-def test_feedback_history_updates_and_hr_is_read_only(client, db_session, make_auth_headers):
+def test_feedback_history_updates_and_hr_is_read_only(client, db_session, make_auth_headers, share_candidate_job):
     candidate = models.Candidate(name="Active Candidate", job="Engineer", stage="面试中", exp="5 years")
     db_session.add(candidate)
     db_session.flush()
@@ -140,6 +140,7 @@ def test_feedback_history_updates_and_hr_is_read_only(client, db_session, make_a
     db_session.commit()
     headers = make_auth_headers("active-owner@test.local", role="Interviewer", name="Owner")
     hr = make_auth_headers("read-only-hr@test.local", role="Recruiter", name="HR")
+    share_candidate_job(candidate, "read-only-hr@test.local")
     payload = dict(feedback_result="满意", feedback_text="Initial", professional_score=4,
                    communication_score=4, business_score=4, collaboration_score=4, potential_score=4,
                    interviewer_notes="Notes")
@@ -167,11 +168,12 @@ def _resume_interview(db_session):
     return interview, candidate
 
 
-def test_resume_file_requires_login_and_interview_assignment(client, db_session, make_auth_headers):
+def test_resume_file_requires_login_and_interview_assignment(client, db_session, make_auth_headers, share_candidate_job):
     interview, candidate = _resume_interview(db_session)
     owner = make_auth_headers("resume-owner@test.local", role="Interviewer", name="Resume Owner")
     other = make_auth_headers("resume-other@test.local", role="Interviewer", name="Other Owner")
     hr = make_auth_headers("resume-hr@test.local", role="Recruiter", name="HR")
+    share_candidate_job(candidate, "resume-hr@test.local")
     url = f"/api/interviews/{interview.id}/resume"
     assert client.get(url).status_code == 401
     assert client.get(url, headers=other).status_code == 403
@@ -219,11 +221,12 @@ def test_resume_file_blocks_paths_outside_upload_directory(client, db_session, m
                 assert response.status_code == 404, response.text
 
 
-def test_legacy_upload_urls_are_disabled_and_candidate_resume_is_authorized(client, db_session, make_auth_headers):
+def test_legacy_upload_urls_are_disabled_and_candidate_resume_is_authorized(client, db_session, make_auth_headers, share_candidate_job):
     interview, candidate = _resume_interview(db_session)
     owner = make_auth_headers('file-owner@test.local', role='Interviewer', name='Resume Owner')
     other = make_auth_headers('file-other@test.local', role='Interviewer', name='Other')
     hr = make_auth_headers('file-hr@test.local', role='Recruiter', name='HR')
+    share_candidate_job(candidate, 'file-hr@test.local')
     unknown = make_auth_headers('file-unknown@test.local', role='Assistant', name='Unknown')
     url = f'/api/candidates/{candidate.id}/resume'
     with TemporaryDirectory() as temp, patch('main.UPLOAD_DIR', temp):

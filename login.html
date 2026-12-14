@@ -25,6 +25,7 @@
                 <div id="error-msg-box" style="color: #ff4d4f; font-size: 13px; margin-top: 12px; background: #fff2f0; border: 1px solid #ffccc7; padding: 8px 12px; border-radius: 6px; display: none; text-align: center;"></div>
 
                 <button type="submit" class="btn btn-primary" style="margin-top:16px;">登录</button>
+                <a class="btn" href="/api/auth/feishu/login" style="margin-top:12px;display:block;text-align:center;">飞书快捷登录（免密码）</a>
             </form>
             
             <div class="auth-links">
@@ -95,7 +96,7 @@
                     localStorage.setItem('aura_user', JSON.stringify(data.user));
                     btn.innerText = '登录成功，正在跳转...';
                     window.location.href = data.user && data.user.role === 'Interviewer'
-                        ? 'interviewer-workbench.html'
+                        ? 'interviews.html'
                         : 'index.html';
                     return;
                 } else if (response) {

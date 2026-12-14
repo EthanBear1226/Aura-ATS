@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>我的待筛选 | Aura</title>
+    <link rel="stylesheet" href="assets/css/styles.css?v=9854d62">
+    <style>
+        .screening-layout {
+            display: grid;
+            grid-template-columns: minmax(300px, 0.9fr) minmax(420px, 1.4fr);
+            gap: 20px;
+            min-height: calc(100vh - 150px);
+        }
+        .screening-list {
+            min-width: 0;
+        }
+        .screening-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 6px 16px;
+            width: 100%;
+            padding: 15px 16px;
+            border-bottom: 1px solid var(--border-color);
+            border-top: 0;
+            border-left: 0;
+            border-right: 0;
+            cursor: pointer;
+            background: transparent;
+            text-align: left;
+            font: inherit;
+        }
+        .screening-row:hover, .screening-row.active {
+            background: var(--bg-color);
+        }
+        .screening-row.active {
+            box-shadow: inset 3px 0 var(--primary-color);
+        }
+        .screening-name { font-weight: 600; color: var(--text-primary); }
+        .screening-meta { font-size: 13px; color: var(--text-secondary); }
+        .screening-date { grid-column: 1 / -1; font-size: 12px; color: var(--text-secondary); }
+        .screening-preview {
+            min-width: 0;
+            min-height: 520px;
+            border: 1px solid var(--border-color);
+            background: #f3f4f6;
+        }
+        .screening-preview iframe { width: 100%; height: 100%; min-height: 520px; border: 0; }
+        .screening-empty {
+            padding: 32px 20px;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+        @media (max-width: 900px) {
+            .screening-layout { grid-template-columns: 1fr; }
+            .screening-preview, .screening-preview iframe { min-height: 65vh; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar-container"></aside>
+        <main class="main-content">
+            <header class="header" id="header-container"></header>
+            <section class="page-content">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+                    <h1 class="page-title" style="margin:0;">我的待筛选</h1>
+                    <span id="pending-count" class="screening-meta"></span>
+                </div>
+                <div class="screening-layout">
+                    <div class="screening-list" id="candidate-list" aria-live="polite"></div>
+                    <div class="screening-preview" id="resume-preview">
+                        <div class="screening-empty">选择一份简历进行预览</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="assets/js/app.js?v=9854d62"></script>
+    <script>
+        let pendingCandidates = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebar('my-screening');
+            renderHeader();
+            loadPendingCandidates();
+        });
+
+        async function loadPendingCandidates() {
+            const list = document.getElementById('candidate-list');
+            try {
+                const response = await authFetch('/api/interviewer/pending-screening');
+                if (!response.ok) throw new Error('加载待筛选简历失败');
+                pendingCandidates = await response.json();
+                document.getElementById('pending-count').textContent = `${pendingCandidates.length} 份待处理`;
+                if (!pendingCandidates.length) {
+                    list.innerHTML = '<div class="screening-empty">当前没有待筛选简历</div>';
+                    return;
+                }
+                list.innerHTML = pendingCandidates.map(candidate => `
+                    <button type="button" class="screening-row" data-candidate-id="${candidate.id}">
+                        <span class="screening-name">${escapeHtml(candidate.name || '未命名候选人')}</span>
+                        <span class="screening-meta">${candidate.has_resume ? '查看简历' : '暂无简历'}</span>
+                        <span class="screening-meta">${escapeHtml(candidate.job || '未关联职位')} · ${escapeHtml(candidate.exp || '经验未填写')}</span>
+                        <span class="screening-date">${formatCreatedAt(candidate.created_at)}</span>
+                    </button>
+                `).join('');
+                list.querySelectorAll('[data-candidate-id]').forEach(button => {
+                    button.addEventListener('click', () => selectCandidate(Number(button.dataset.candidateId)));
+                });
+                const first = pendingCandidates.find(candidate => candidate.has_resume);
+                if (first) selectCandidate(first.id);
+            } catch (error) {
+                list.innerHTML = '<div class="screening-empty">待筛选列表暂时无法加载</div>';
+                console.error(error);
+            }
+        }
+
+        async function selectCandidate(candidateId) {
+            document.querySelectorAll('.screening-row').forEach(row => {
+                row.classList.toggle('active', Number(row.dataset.candidateId) === candidateId);
+            });
+            const candidate = pendingCandidates.find(item => item.id === candidateId);
+            const preview = document.getElementById('resume-preview');
+            if (!candidate || !candidate.has_resume) {
+                preview.innerHTML = '<div class="screening-empty">该候选人暂无可预览的 PDF 简历</div>';
+                return;
+            }
+            const response = await authFetch(`/api/candidates/${candidateId}/resume`);
+            if (!response.ok) {
+                preview.innerHTML = '<div class="screening-empty">简历暂时无法预览</div>';
+                return;
+            }
+            const blobUrl = URL.createObjectURL(await response.blob());
+            preview.innerHTML = `<iframe title="候选人简历预览" src="${blobUrl}#toolbar=0&navpanes=0&view=FitH"></iframe>`;
+        }
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, character => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[character]);
+        }
+
+        function formatCreatedAt(value) {
+            if (!value) return '';
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? '' : `收到时间：${date.toLocaleDateString()}`;
+        }
+    </script>
+</body>
+</html>

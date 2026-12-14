@@ -7,7 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>添加候选人 | Aura</title>
-    <link rel="stylesheet" href="assets/css/styles.css?v=17">
+    <link rel="stylesheet" href="assets/css/styles.css?v=9854d62">
     <style>
         .upload-area {
             border: 2px dashed var(--border-color);
@@ -41,6 +41,9 @@
         #retryFailedUploads { margin-top:16px; }
         [hidden] { display:none !important; }
         .upload-result.success { color: #18794e; }
+        #progress-bar.processing { width: 35% !important; animation: parsing-progress 1.6s ease-in-out infinite alternate; }
+        @keyframes parsing-progress { from { transform: translateX(0); } to { transform: translateX(180%); } }
+        @media (prefers-reduced-motion: reduce) { #progress-bar.processing { animation: none; } }
         .upload-result.failed { color: #c62828; }
         .form-group {
             margin-bottom: 24px;
@@ -60,7 +63,7 @@
         <main class="main-content">
             <header class="header" id="header-container"></header>
             <div class="page-content" style="width:100%; max-width:760px; margin:0 auto; padding-top:32px;">
-                <h1 class="page-title" style="margin-bottom: 32px;">添加候选人 (AI解析)</h1>
+                <h1 class="page-title" style="margin-bottom: 32px;">添加候选人</h1>
                 <a class="btn" href="candidates.html" style="margin-bottom:16px;">返回候选人列表</a>
                 
                 <div class="card">
@@ -81,7 +84,7 @@
 
                     <div id="upload-progress">
                         <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:8px;">
-                            <span id="progress-text" style="color:var(--primary-color); font-weight:500;">正在解析中...</span>
+                            <span id="progress-text" style="color:var(--primary-color); font-weight:500;">正在上传简历…</span>
                         </div>
                         <div style="width:100%; height:6px; background:#eee; border-radius:3px; overflow:hidden;">
                             <div id="progress-bar" style="width:0%; height:100%; background:var(--primary-color); transition:width 0.3s;"></div>
@@ -95,7 +98,7 @@
         </main>
     </div>
 
-    <script src="assets/js/app.js?v=18"></script>
+    <script src="assets/js/app.js?v=9854d62"></script>
     <script>
         document.addEventListener("DOMContentLoaded", async () => {
             renderSidebar('candidates');
@@ -174,19 +177,28 @@
 
         async function loadJobs() {
             try {
-                const response = await fetch('/api/jobs', { headers: authHeaders() });
+                const response = await fetch('/api/jobs', {
+                    headers: authHeaders(),
+                    cache: 'no-store'
+                });
+                if (!response.ok) throw new Error(`职位列表请求失败 (${response.status})`);
                 const jobs = await response.json();
+                if (!Array.isArray(jobs)) throw new Error('职位列表格式无效');
                 const select = document.getElementById('modal-job-select');
-                select.innerHTML = '<option value="" disabled selected>请选择投递职位</option>';
-                jobs.forEach(job => {
-                    if (job.status === '热招中') {
-                        select.innerHTML += `<option value="${job.id}">${job.title}</option>`;
-                    }
+                const activeJobs = jobs.filter(job => job.status === '热招中');
+                select.innerHTML = activeJobs.length
+                    ? '<option value="" disabled selected>请选择投递职位</option>'
+                    : '<option value="" disabled selected>暂无热招职位，请先发布或启用职位</option>';
+                activeJobs.forEach(job => {
+                    const option = document.createElement('option');
+                    option.value = job.id;
+                    option.textContent = job.title;
+                    select.appendChild(option);
                 });
             } catch (e) {
                 console.error('Failed to load jobs', e);
                 const select = document.getElementById('modal-job-select');
-                select.innerHTML = '<option value="" disabled selected>网络错误，无法加载职位</option>';
+                select.innerHTML = '<option value="" disabled selected>职位加载失败，请刷新页面重试</option>';
             }
         }
         
@@ -216,6 +228,6 @@
         }
 
     </script>
-    <script src="assets/js/resume-upload.js?v=41"></script>
+    <script src="assets/js/resume-upload.js?v=43"></script>
 </body>
 </html>

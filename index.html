@@ -7,7 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>工作台 | Aura</title>
-    <link rel="stylesheet" href="assets/css/styles.css?v=17">
+    <link rel="stylesheet" href="assets/css/styles.css?v=9854d62">
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -37,7 +37,7 @@
         </main>
     </div>
 
-    <script src="assets/js/app.js?v=18"></script>
+    <script src="assets/js/app.js?v=9854d62"></script>
     <script>
         // Init global layout components
         document.addEventListener("DOMContentLoaded", () => {
@@ -61,6 +61,12 @@
 
         let pendingApprovalsList = [];
 
+        function escapeDashboardText(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[char]));
+        }
+
         async function fetchDashboardData() {
             const user = JSON.parse(localStorage.getItem('aura_user') || '{}');
             const role = user.role || 'SuperAdmin';
@@ -78,6 +84,22 @@
                     const data = await response.json();
                     if (data && Array.isArray(data.stats)) {
                         dashboardData = data;
+                    }
+                }
+
+                const overdueResponse = await fetch('/api/recruitment-ops/my-overdue');
+                if (overdueResponse.ok && dashboardData) {
+                    const overdueItems = await overdueResponse.json();
+                    if (Array.isArray(overdueItems)) {
+                        dashboardData.todos = [...overdueItems.map(item => ({
+                            id: item.candidate_id,
+                            type: 'overdue_candidate',
+                            title: `阶段超期：${escapeDashboardText(item.candidate_name)}（${escapeDashboardText(item.stage)}）`,
+                            subtitle: `职位：${escapeDashboardText(item.job)} · 已停留 ${Number(item.age_days)} 天`,
+                            time: `${item.age_days} 天`,
+                            status: '请及时处理',
+                            candidate_id: item.candidate_id,
+                        })), ...(dashboardData.todos || [])];
                     }
                 }
                 
@@ -161,6 +183,9 @@
                 let clickAction = `window.location.href='candidate-detail.html?id=${todo.candidate_id}'`;
                 if (todo.type === 'schedule_task') {
                     clickAction = `window.location.href='candidates.html?open_schedule=1&candidate_id=${todo.candidate_id}'`;
+                }
+                if (todo.type === 'overdue_candidate' && role === 'Interviewer') {
+                    clickAction = `window.location.href='my-screening.html'`;
                 }
                 let dotColor = '#007AFF';
                 if (todo.type === 'schedule_task') dotColor = '#FF9500';

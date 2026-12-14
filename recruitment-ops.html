@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>招聘运营 | Aura</title>
+    <link rel="stylesheet" href="assets/css/styles.css?v=9854d62">
+    <link rel="stylesheet" href="assets/css/recruitment-ops.css?v=1">
+    <script src="assets/vendor/lucide-0.468.0/lucide.min.js"></script>
+</head>
+<body class="recruitment-ops-page">
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar-container"></aside>
+        <main class="main-content">
+            <header class="header" id="header-container"></header>
+            <div class="page-content ops-content">
+                <div class="ops-heading">
+                    <div>
+                        <h1 class="page-title">招聘运营</h1>
+                        <p>招聘节奏、关键职位和流程积压</p>
+                    </div>
+                    <div class="ops-period">
+                        <label>统计周期</label>
+                        <input id="startDate" type="date" aria-label="统计开始日期">
+                        <span>至</span>
+                        <input id="endDate" type="date" aria-label="统计结束日期">
+                        <button id="applyPeriod" class="ops-button" type="button"><i data-lucide="calendar-check" aria-hidden="true"></i>更新</button>
+                        <button id="refreshOps" class="ops-icon-button" type="button" title="刷新看板" aria-label="刷新看板"><i data-lucide="refresh-cw" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+
+                <div id="opsError" class="ops-error" role="alert" hidden></div>
+                <section class="ops-metrics" id="opsMetrics" aria-label="招聘概况" aria-busy="true"></section>
+
+                <section class="ops-section">
+                    <div class="ops-section-heading">
+                        <div><h2>招聘漏斗与阶段耗时</h2><p>当前在招流程快照，阶段停留超过 7 天标记为超期</p></div>
+                        <span id="activeCandidateCount" class="ops-section-total"></span>
+                    </div>
+                    <div id="pipelineChart" class="pipeline-chart" aria-live="polite"></div>
+                </section>
+
+                <section class="ops-section">
+                    <div class="ops-section-heading">
+                        <div><h2>关键职位进展</h2><p>由超级管理员在职位管理中手动标记</p></div>
+                        <a href="jobs.html">管理职位 <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+                    </div>
+                    <div class="ops-table-wrap">
+                        <table class="ops-table">
+                            <thead><tr><th>职位</th><th>招聘目标</th><th>流程人数</th><th>初筛</th><th>部门筛选</th><th>面试</th><th>Offer</th><th>背调</th><th>入职</th><th>超期</th><th>状态</th></tr></thead>
+                            <tbody id="keyJobsBody"><tr><td colspan="11" class="ops-empty">正在加载…</td></tr></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="ops-section ops-overdue-section">
+                    <div class="ops-section-heading">
+                        <div><h2>超期候选人</h2><p>按当前负责人提醒；负责人未匹配时会显示待识别</p></div>
+                        <span id="overdueTotal" class="ops-overdue-total">0 人</span>
+                    </div>
+                    <div class="ops-table-wrap">
+                        <table class="ops-table">
+                            <thead><tr><th>候选人</th><th>职位</th><th>当前阶段</th><th>停留时间</th><th>当前操作人</th><th>进入阶段时间</th><th></th></tr></thead>
+                            <tbody id="overdueBody"><tr><td colspan="7" class="ops-empty">正在加载…</td></tr></tbody>
+                        </table>
+                    </div>
+                </section>
+                <p class="ops-footnote">统计周期用于汇总新增简历、流程推进和入职数据；漏斗和超期情况反映当前招聘流程。</p>
+            </div>
+        </main>
+    </div>
+    <script src="assets/js/app.js?v=9854d62"></script>
+    <script src="assets/js/recruitment-ops.js?v=1"></script>
+</body>
+</html>

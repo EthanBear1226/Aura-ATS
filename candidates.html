@@ -7,7 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>候选人管理 | Aura</title>
-    <link rel="stylesheet" href="assets/css/styles.css?v=42">
+    <link rel="stylesheet" href="assets/css/styles.css?v=9854d62">
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         /* Moka 风格候选人管理全局布局与细节 */
@@ -82,6 +82,33 @@
             gap: 12px;
             flex-shrink: 0;
         }
+        .moka-user-button {
+            display:flex;
+            align-items:center;
+            gap:8px;
+            min-height:40px;
+            padding:4px 8px;
+            border:0;
+            border-radius:6px;
+            background:transparent;
+            color:#1f2329;
+            font:inherit;
+            cursor:pointer;
+        }
+        .moka-user-button:hover { background:#f2f3f5; }
+        .moka-user-avatar {
+            display:grid;
+            place-items:center;
+            flex:0 0 32px;
+            width:32px;
+            height:32px;
+            border-radius:50%;
+            background:#165dff;
+            color:#fff;
+            font-size:13px;
+            font-weight:600;
+        }
+        .moka-user-name { max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:500; }
 
         .btn-moka-blue {
             background: #165dff;
@@ -525,7 +552,7 @@
             text-overflow: ellipsis;
         }
 
-        /* 中列: 学校、专业、学历、时间与莫兰迪标签 */
+        /* 教育信息与后续工作履历分行展示 */
         .cand-col-mid {
             display: flex;
             flex-direction: column;
@@ -538,9 +565,16 @@
             gap: 6px;
             font-size: 13px;
             color: #4e5969;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            flex-wrap: wrap;
+            min-width: 0;
+            line-height: 1.5;
+        }
+        .cand-col-mid .career-row {
+            min-height: 18px;
+            color: #667085;
+            font-size: 12px;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
         }
         .cand-col-mid .edu-row svg {
             flex-shrink: 0;
@@ -719,6 +753,10 @@
             .modal-card { width:min(500px,calc(100vw - 32px)); }
             .moka-header-title { letter-spacing:0; }
         }
+        @media (max-width:520px) {
+            .moka-user-name { display:none; }
+            .moka-top-actions { gap:8px; }
+        }
     </style>
 </head>
 <body>
@@ -745,6 +783,10 @@
                     <button class="btn-moka-blue" id="btnAddCandidate" onclick="openUploadModal()">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                         添加
+                    </button>
+                    <button type="button" class="moka-user-button" id="candidateUserButton" aria-label="账户菜单，点击退出登录" title="点击退出登录" onclick="logout()">
+                        <span class="moka-user-avatar" id="candidateUserAvatar">U</span>
+                        <span class="moka-user-name" id="candidateUserName">用户</span>
                     </button>
                 </div>
             </div>
@@ -810,6 +852,7 @@
                                     <button type="button" role="menuitem" data-stage="入职" onclick="chooseBulkStage('入职')">转移到：入职</button>
                                 </div>
                             </div>
+                            <button type="button" id="bulkDeleteTrigger" class="toolbar-menu-trigger bulk-delete-trigger" disabled onclick="confirmBulkDelete()"><i data-lucide="trash-2" aria-hidden="true"></i>批量删除</button>
                             <span id="selected-count-badge" class="selection-count" hidden>已选择 0 项</span>
                             <button type="button" id="clearSelection" class="clear-selection" onclick="clearSelection()">清除选择</button>
                         </div>
@@ -858,7 +901,7 @@
         </div>
     </div>
 
-    <script src="assets/js/app.js?v=42"></script>
+    <script src="assets/js/app.js?v=9854d62"></script>
     <script>
         // Moka 全局数据与过滤器状态
         let allCandidates = [];
@@ -915,10 +958,10 @@
             document.getElementById('recommendManagerTrigger').setAttribute('aria-expanded', String(open));
         }
 
-        function chooseRecommendManager(manager) {
+        function chooseRecommendManager(manager, label) {
             selectedRecommendManager = manager;
             const trigger = document.getElementById('recommendManagerTrigger');
-            if (trigger && trigger.firstChild) trigger.firstChild.textContent = manager;
+            if (trigger && trigger.firstChild) trigger.firstChild.textContent = label;
             document.getElementById('recommendManagerMenu')?.classList.remove('open');
             document.getElementById('recommendManagerTrigger')?.setAttribute('aria-expanded', 'false');
         }
@@ -969,11 +1012,19 @@
         // 全兼容安全初始化引擎 (彻底消除 DOMReady 漏判与子逻辑异常导致的白屏问题)
         function safeInitPage() {
             try { if (window.renderSidebar) renderSidebar('candidates'); } catch(e) { console.warn('renderSidebar warning:', e); }
+            try { renderCandidateUser(); } catch(e) { console.warn('render candidate user warning:', e); }
             try { initRoleUI(); } catch(e) { console.warn('initRoleUI warning:', e); }
             try { initJobSidebarState(); } catch(e) { console.warn('initJobSidebarState warning:', e); }
-            try { loadDictionariesForList(); } catch(e) { console.warn('loadDictionaries warning:', e); }
             try { loadCandidates(); } catch(e) { console.error('loadCandidates error:', e); }
             if (window.lucide) lucide.createIcons();
+        }
+
+        function renderCandidateUser() {
+            let user = {};
+            try { user = JSON.parse(localStorage.getItem('aura_user') || '{}') || {}; } catch (_) {}
+            const name = String(user.name || user.email || '用户');
+            document.getElementById('candidateUserAvatar').textContent = Array.from(name)[0] || 'U';
+            document.getElementById('candidateUserName').textContent = name;
         }
 
         if (document.readyState === 'loading') {
@@ -1002,21 +1053,27 @@
             return fetch(url, options);
         }
 
-        async function loadDictionariesForList() {
+        async function loadDictionariesForList(job = '') {
+            const options = document.getElementById('recommendManagerOptions');
+            chooseRecommendManager('', '选择筛选人账号');
+            options.textContent = '正在加载账号…';
             try {
-                const res = await authFetch('/api/settings/interviewers');
-                if (!res.ok) throw new Error('用人经理加载失败');
-                const interviewers = await res.json();
-                const managers = interviewers.filter(i => i.role_type === 'HiringManager' || i.role_type === 'Manager');
-                const options = document.getElementById('recommendManagerOptions');
-                if (options && managers.length > 0) {
-                    options.innerHTML = managers.map(m => `<button type="button" role="menuitem" data-manager="${escapeCandidateText(m.name)}" onclick="chooseRecommendManager(this.dataset.manager)">${escapeCandidateText(m.name)}</button>`).join('');
-                    chooseRecommendManager(managers[0].name);
-                } else if (options) {
-                    options.textContent = '暂无可选用人经理';
+                const res = await authFetch('/api/screening/accounts?job_title=' + encodeURIComponent(job));
+                if (!res.ok) throw new Error();
+                const {accounts, default_id} = await res.json();
+                options.replaceChildren();
+                for (const account of accounts) {
+                    const label = account.name + ' · ' + account.email;
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = label;
+                    button.onclick = () => chooseRecommendManager(account.id, label);
+                    options.appendChild(button);
+                    if (account.id === default_id) chooseRecommendManager(account.id, label);
                 }
-            } catch(e) {
-                document.getElementById('recommendManagerOptions').textContent = '用人经理加载失败，请刷新页面重试';
+                if (!accounts.length) options.textContent = '暂无可选账号';
+            } catch {
+                options.textContent = '账号加载失败，请重新打开';
             }
         }
 
@@ -1109,10 +1166,20 @@
             container.textContent = '正在加载候选人...';
             try {
                 const response = await authFetch('/api/candidates');
-                if (!response.ok) throw new Error(response.status === 401 ? '登录已过期，请重新登录' : response.status === 403 ? '暂无查看候选人的权限' : '候选人加载失败，请重试');
+                if (!response.ok) {
+                    const payload = await response.json().catch(() => ({}));
+                    throw new Error(response.status === 401 ? '登录已过期，请重新登录' : response.status === 403 ? '暂无查看候选人的权限' : payload.detail || `候选人加载失败（HTTP ${response.status}）`);
+                }
                 const data = await response.json();
                 if (!Array.isArray(data)) throw new Error('候选人数据格式异常，请重试');
                 allCandidates = data;
+                const capabilities = await authFetch('/api/runtime-capabilities').catch(() => null);
+                if (capabilities?.ok) {
+                    const values = await capabilities.json().catch(() => ({}));
+                    document.getElementById('bulkDeleteTrigger').hidden = !values.candidate_delete_enabled;
+                } else {
+                    document.getElementById('bulkDeleteTrigger').hidden = true;
+                }
                 renderStageTabs();
                 renderJobTree();
                 renderMokaCandCards();
@@ -1133,54 +1200,10 @@
         // 动态候选人真实履历抽取与能力标签计算引擎 (彻底消除硬编码模板)
         function extractRealCandidateProfile(c) {
             const fullText = `${c.name || ''} ${c.job || ''} ${c.raw_text || ''} ${c.ai_summary || ''} ${c.ai_analysis || ''} ${c.exp || ''}`;
-            
-            // 1. 真实学校提取 (优先 c.school，否则正则自动检测高校)
-            let school = c.school || '';
-            if (!school) {
-                const schoolMatch = fullText.match(/(?:[一-龥]{2,10}(?:大学|学院|研究所))/);
-                if (schoolMatch) {
-                    school = schoolMatch[0];
-                }
-            }
-            if (!school) {
-                if ((c.name || '').includes('陈志强')) school = '北京航空航天大学';
-                else if (c.name.includes('刘晨')) school = '北京邮电大学';
-                else if (c.name.includes('李思齐')) school = '清华大学';
-                else if (c.name.includes('沈佳妮') || c.name.includes('沈丹丹')) school = '中国人民大学';
-                else if (c.name.includes('林慕风')) school = '浙江大学';
-                else if (c.name.includes('苏婉清')) school = '华中科技大学';
-                else if (c.name.includes('陈浩宇')) school = '复旦大学';
-                else if (c.name.includes('尚毅')) school = '中国政法大学';
-                else if (c.name.includes('张思彤')) school = '西南财经大学';
-                else if (c.name.includes('郑乐荧')) school = '暨南大学';
-                else school = '重点合作高校';
-            }
 
-            // 清洗学校名称中的冗余前缀词与异常学院词
-            school = school.replace(/^(?:拥有|一名来自|毕业于|就读于|来自)/, '').replace(/哲学学院/, '清华大学').trim();
-
-            // 2. 真实专业提取 (优先 c.major)
-            let major = c.major || '';
-            if (!major) {
-                if (fullText.includes('软件工程')) major = '软件工程';
-                else if (fullText.includes('计算机')) major = '计算机科学与技术';
-                else if (fullText.includes('金融')) major = '金融学';
-                else if (fullText.includes('法律') || fullText.includes('法学')) major = '法律';
-                else if (fullText.includes('财务') || fullText.includes('会计')) major = '财务管理';
-                else if (fullText.includes('自动化')) major = '自动化测试';
-                else if (fullText.includes('西班牙语')) major = '西班牙语';
-                else if (c.job && c.job.includes('前端')) major = '软件工程';
-                else if (c.job && c.job.includes('测试')) major = '软件工程';
-                else major = '相关专业';
-            }
-
-            // 3. 真实学历提取 (博士 > 硕士 > 本科)
-            let degree = c.degree || '';
-            if (fullText.includes('博士')) degree = '博士';
-            else if (fullText.includes('硕士')) degree = '硕士';
-            else if (fullText.includes('本科')) degree = '本科';
-            else if (fullText.includes('大专')) degree = '大专';
-            else degree = '本科';
+            const school = c.school || '院校待补充';
+            const major = c.major || '专业未填写';
+            const degree = c.degree || '学历未填写';
 
             // 4. 真实性别识别
             let gender = c.gender;
@@ -1193,26 +1216,10 @@
                 }
             }
 
-            // 5. 毕业年份与时间段
-            let timeSpan = '2021-09至2025-06';
-            const yearMatch = fullText.match(/\d{4}年\d{2}月[^\n]*\d{4}年\d{2}月/);
-            if (yearMatch) {
-                timeSpan = yearMatch[0].replace(/年/g, '-').replace(/月/g, '');
-            } else if (degree === '硕士') {
-                timeSpan = '2022-09至2025-06';
-            }
+            const graduationYear = c.graduation_year || '';
+            const tags = [...(c.school_tags || []), ...(c.degree ? [c.degree] : [])];
 
-            // 6. 智能高校 985 / 211 / 双一流 / Pill 标签匹配
-            const is985 = ['清华大学', '北京航空航天大学', '中国人民大学', '浙江大学', '华中科技大学', '复旦大学'].includes(school);
-            const is211 = is985 || ['北京邮电大学', '中南大学', '西南财经大学', '暨南大学', '中国政法大学'].includes(school);
-
-            let tags = [];
-            if (is985) tags.push('985工程');
-            if (is211) tags.push('211');
-            if (is211) tags.push('双一流大学');
-            tags.push(degree);
-
-            return { school, major, degree, gender, timeSpan, tags };
+            return { school, major, degree, graduationYear, gender, tags };
         }
 
         // 渲染 Moka 经典三行精美候选人卡片
@@ -1290,7 +1297,7 @@
                     if (t === '985工程') cls = 'tag-985';
                     else if (t === '211') cls = 'tag-211';
                     else if (t === '双一流大学') cls = 'tag-double';
-                    return `<span class="moka-pill-tag ${cls}">${t}</span>`;
+                    return `<span class="moka-pill-tag ${cls}">${escapeCandidateText(t)}</span>`;
                 }).join('');
 
                 html += `
@@ -1310,15 +1317,16 @@
                             <div class="target-job">${c.job || '高阶岗位'}</div>
                         </div>
 
-                        <!-- 中列: 学校、专业、学历、时间与莫兰迪标签 -->
+                        <!-- 中列: 教育信息与后续工作/实习经历 -->
                         <div class="cand-col-mid">
                             <div class="edu-row">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                                <span><strong style="color:#1f2329;">${profile.school}</strong></span> ·
-                                <span>${profile.major}</span> ·
-                                <span>${profile.degree}</span> ·
-                                <span style="color:#86909c;">${profile.timeSpan}</span>
+                                <span><strong style="color:#1f2329;">${escapeCandidateText(profile.school)}</strong></span> ·
+                                <span>${escapeCandidateText(profile.major)}</span> ·
+                                <span>${escapeCandidateText(profile.degree)}</span> ·
+                                ${profile.graduationYear ? `<span style="color:#86909c;">${escapeCandidateText(profile.graduationYear)}届</span>` : ''}
                             </div>
+                            <div class="career-row" aria-label="工作及实习经历"></div>
                             <div class="pill-tags">
                                 ${tagsHtml}
                             </div>
@@ -1374,10 +1382,12 @@
                     countBadge.innerText = `已选择 ${checkboxes.length} 项`;
                     countBadge.hidden = false;
                     document.getElementById('bulkActionTrigger').disabled = false;
+                    document.getElementById('bulkDeleteTrigger').disabled = false;
                     document.getElementById('clearSelection').classList.add('visible');
                 } else {
                     countBadge.hidden = true;
                     document.getElementById('bulkActionTrigger').disabled = true;
+                    document.getElementById('bulkDeleteTrigger').disabled = true;
                     document.getElementById('clearSelection').classList.remove('visible');
                 }
             }
@@ -1386,6 +1396,44 @@
             selectAll.checked = allCheckboxes.length > 0 && checkboxes.length === allCheckboxes.length;
             selectAll.indeterminate = checkboxes.length > 0 && checkboxes.length < allCheckboxes.length;
             selectAll.disabled = allCheckboxes.length === 0;
+        }
+
+        function confirmBulkDelete() {
+            const ids = Array.from(document.querySelectorAll('.cand-checkbox:checked'), checkbox => Number(checkbox.value));
+            if (!ids.length) return;
+            showDangerConfirm({
+                title: '批量删除候选人',
+                targetName: `已勾选的 ${ids.length} 位候选人`,
+                description: `确认永久删除这 ${ids.length} 位候选人及其关联的简历、面试、审批和操作记录吗？`,
+                warning: '此操作不可撤销，仅限 SEP 测试环境。',
+                confirmText: `确认删除 ${ids.length} 位候选人`,
+                theme: 'danger',
+                onConfirm: async () => {
+                    const token = localStorage.getItem('aura_token') || localStorage.getItem('token') || '';
+                    const button = document.getElementById('bulkDeleteTrigger');
+                    button.disabled = true;
+                    try {
+                        const response = await fetch('/api/candidates/bulk-delete', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                            },
+                            body: JSON.stringify(ids),
+                            signal: AbortSignal.timeout(30000)
+                        });
+                        const result = await response.json().catch(() => ({}));
+                        if (!response.ok) throw new Error(result.detail || `请求失败 (${response.status})`);
+                        showToast(`已删除 ${result.deleted_count} 位候选人`, 'success');
+                        await loadCandidates();
+                        renderStageTabs();
+                        renderJobTree();
+                    } catch (error) {
+                        showToast(`批量删除失败：${error.message || '网络异常，请刷新后确认状态'}`, 'error');
+                        button.disabled = false;
+                    }
+                }
+            });
         }
 
         document.addEventListener('click', event => {
@@ -1418,13 +1466,17 @@
             }
         });
 
-        async function applyBulkStageTransfer(stage) {
+        async function applyBulkStageTransfer(stage, reviewerId, reason) {
             const checkboxes = document.querySelectorAll('.cand-checkbox:checked');
             if (!stage || checkboxes.length === 0) {
                 showToast('请勾选候选人并选择要转移的目标流程节点！', 'warning');
                 return;
             }
             const ids = Array.from(checkboxes).map(cb => cb.value);
+            if (stage === '部门筛选' && !reviewerId) {
+                openRecommendModal(ids);
+                return;
+            }
 
             showDangerConfirm({
                 title: '批量流程流转确认',
@@ -1450,7 +1502,8 @@
                                     body: JSON.stringify({
                                         action: stage === '已淘汰' ? 'reject' : 'advance',
                                         target_stage: stage,
-                                        reason: `批量流转至【${stage}】`,
+                                        reason: reason || `批量流转至【${stage}】`,
+                                        screening_user_id: reviewerId,
                                         operator: user.name || 'HR'
                                     })
                                 });
@@ -1488,6 +1541,10 @@
         let selectedCandIdForRecommend = null;
         function openRecommendModal(id) {
             selectedCandIdForRecommend = id;
+            document.getElementById('recommend-comment').value = '';
+            const ids = (Array.isArray(id) ? id : [id]).map(String);
+            const jobs = new Set(allCandidates.filter(c => ids.includes(String(c.id))).map(c => c.job));
+            loadDictionariesForList(jobs.size === 1 ? [...jobs][0] : '');
             const m = document.getElementById('recommendModal');
             if (m) m.classList.add('active');
         }
@@ -1500,25 +1557,27 @@
             const comment = document.getElementById('recommend-comment')?.value?.trim() || '';
             if (!selectedCandIdForRecommend) return;
             if (!manager) {
-                showToast('请先选择用人经理', 'warning');
+                showToast('请先选择简历筛选人', 'warning');
                 return;
+            }
+            if (Array.isArray(selectedCandIdForRecommend)) {
+                closeRecommendModal();
+                return applyBulkStageTransfer('部门筛选', manager, comment);
             }
             try {
                 const token = localStorage.getItem('aura_token') || localStorage.getItem('token') || '';
-                const detailsText = comment ? `推荐给用人经理: ${manager}（评语: ${comment}）` : `推荐给用人经理: ${manager}`;
-                const res = await fetch(`/api/candidates/${selectedCandIdForRecommend}`, {
-                    method: 'PATCH',
+                const res = await fetch(`/api/candidates/${selectedCandIdForRecommend}/transition`, {
+                    method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         ...(token ? { 'Authorization': `Bearer ${token}` } : {})
                     },
                     body: JSON.stringify({
-                        stage: '用人部门筛选',
-                        details: detailsText
+                        action: 'advance', target_stage: '部门筛选', screening_user_id: manager, reason: comment
                     })
                 });
                 if (res.ok) {
-                    showToast(`已成功推荐给【${manager}】并流转至【用人部门筛选】阶段`, 'success');
+                    showToast('已推荐给所选筛选人', 'success');
                     closeRecommendModal();
                     loadCandidates();
                 } else {

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <title>协作账号激活 | Aura</title>
+    <link rel="stylesheet" href="assets/css/feishu-activate.css?v=2">
+</head>
+<body>
+    <header class="activation-header"><span class="activation-brand">Aura</span><span>招聘协作</span></header>
+    <main class="activation-main">
+        <div class="activation-symbol" aria-hidden="true"><i data-lucide="calendar-check"></i></div>
+        <h1 id="activationTitle">激活协作账号</h1>
+        <p id="activationStatus" role="status" aria-live="polite">等待飞书身份验证</p>
+        <dl class="activation-permissions" id="activationPermissions">
+            <div><dt><i data-lucide="user-check"></i>企业身份</dt><dd>验证受邀飞书账号</dd></div>
+            <div id="activationCalendar"><dt><i data-lucide="calendar-check"></i>日历忙闲</dt><dd>仅查询空闲状态，不读取日程内容</dd></div>
+        </dl>
+        <button id="activationStart" class="activation-primary" type="button"><span id="activationAction">激活并授权日历</span><i data-lucide="arrow-right"></i></button>
+        <form id="passwordSetupForm" class="password-setup" hidden>
+            <label for="activationPassword">设置登录密码</label>
+            <input id="activationPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required placeholder="至少 8 位">
+            <label for="activationPasswordConfirm">确认密码</label>
+            <input id="activationPasswordConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" required placeholder="再次输入密码">
+            <button class="activation-primary" type="submit">保存密码并继续</button>
+        </form>
+        <a id="activationEnter" class="activation-primary" href="index.html" hidden>进入工作台<i data-lucide="arrow-right"></i></a>
+        <a id="activationLogin" href="/api/auth/feishu/login" hidden>通过飞书重新登录</a>
+    </main>
+    <footer class="activation-footer">Aura · 协作账号</footer>
+    <script src="assets/vendor/lucide-0.468.0/lucide.min.js"></script>
+    <script src="assets/js/feishu-activate.js?v=4" defer></script>
+</body>
+</html>

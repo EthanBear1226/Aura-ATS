@@ -7,6 +7,8 @@ class EmailService:
         import smtplib
         from email.mime.text import MIMEText
         from email.header import Header
+        from email.utils import formataddr
+        import ssl
 
         smtp_server = os.getenv("SMTP_SERVER")
         smtp_port = os.getenv("SMTP_PORT")
@@ -21,28 +23,31 @@ class EmailService:
         try:
             # 创建邮件内容
             message = MIMEText(content, 'plain', 'utf-8')
-            message['From'] = Header(f"Aura 招聘系统 <{smtp_user}>", 'utf-8')
-            message['To'] = Header(to_email, 'utf-8')
+            message['From'] = formataddr(("Aura 招聘系统", smtp_user))
+            message['To'] = to_email
             message['Subject'] = Header(subject, 'utf-8')
             
             # 判断端口类型
             port = int(smtp_port)
             if port == 465:
                 # SSL 加密连接
-                server = smtplib.SMTP_SSL(smtp_server, port, timeout=10)
+                server = smtplib.SMTP_SSL(smtp_server, port, timeout=10, context=ssl.create_default_context())
             else:
                 # 普通或 STARTTLS 连接
                 server = smtplib.SMTP(smtp_server, port, timeout=10)
                 if port == 587:
-                    server.starttls()
+                    server.starttls(context=ssl.create_default_context())
             
             server.login(smtp_user, smtp_password)
             server.sendmail(smtp_user, [to_email], message.as_string())
-            server.quit()
+            try:
+                server.quit()
+            except (OSError, smtplib.SMTPException):
+                server.close()
             print(f"[Email SMTP] 成功发送真实邮件至: {to_email}")
             return True
         except Exception as e:
-            print(f"[Email SMTP] 发送真实邮件失败，错误信息: {e}")
+            print(f"[Email SMTP] 发送失败: {type(e).__name__}")
             return False
 
     @staticmethod
@@ -74,13 +79,7 @@ class EmailService:
 {company_name} 招聘协同团队
 """
         # 尝试使用真实发送
-        if EmailService._send_smtp_email(to_email, subject, content):
-            return True
-        # 回退到 Mock 打印
-        print(f"[Email Mock] Sending Invitation to: {to_email}")
-        print(f"[Email Mock] Subject: {subject}")
-        print(f"[Email Mock] Content:\n{content}")
-        return True
+        return EmailService._send_smtp_email(to_email, subject, content)
 
 class FeishuNotificationService:
     @staticmethod

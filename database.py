@@ -1,8 +1,12 @@
 from sqlalchemy import create_engine
+from sqlalchemy.engine import URL
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 import os
 from dotenv import load_dotenv
+
+# KMS 解密须先于 DATABASE_URL 等敏感配置的读取（kms_setup 内部自带 load_dotenv）
+import kms_setup
 
 load_dotenv()
 
@@ -15,7 +19,15 @@ if not raw_url and os.getenv("MYSQL_HOST"):
     mysql_host = os.getenv("MYSQL_HOST")
     mysql_port = os.getenv("MYSQL_PORT", "3306")
     mysql_db = os.getenv("MYSQL_DATABASE", "aura_db")
-    raw_url = f"mysql+pymysql://{mysql_user}:{mysql_password}@{mysql_host}:{mysql_port}/{mysql_db}"
+    if os.getenv("CONTAINER_ENV") == "sep" and any(
+        not value or value.startswith("ENC(")
+        for value in (os.getenv("MYSQL_USER"), mysql_password)
+    ):
+        raise RuntimeError("SEP MySQL credentials missing or unresolved; check KMS authorization.")
+    raw_url = URL.create(
+        "mysql+pymysql", username=mysql_user, password=mysql_password, host=mysql_host,
+        port=int(mysql_port), database=mysql_db, query={"charset": "utf8mb4"},
+    ).render_as_string(hide_password=False)
 
 # 兜底使用本地 SQLite
 if not raw_url:
@@ -31,7 +43,7 @@ elif raw_url.startswith("postgres://"):
 SQLALCHEMY_DATABASE_URL = raw_url
 
 # 如果是 MySQL，在创建主引擎前，先确保数据库本身存在
-if SQLALCHEMY_DATABASE_URL.startswith("mysql+pymysql://"):
+if SQLALCHEMY_DATABASE_URL.startswith("mysql+pymysql://") and os.getenv("CONTAINER_ENV") != "sep":
     try:
         from sqlalchemy.engine import make_url
         import pymysql
@@ -79,7 +91,83 @@ def get_db():
 def auto_migrate_columns():
     """自动检测并补齐新版本迭代中增加的数据库字段并升级演示数据质量"""
     from sqlalchemy import text
+    from sqlalchemy import inspect
     with engine.connect() as conn:
+        inspector = inspect(conn)
+        if inspector.has_table("interviews"):
+            interview_columns = {column["name"] for column in inspector.get_columns("interviews")}
+            if "interview_type" not in interview_columns:
+                conn.execute(text("ALTER TABLE interviews ADD COLUMN interview_type VARCHAR(30) NOT NULL DEFAULT 'onsite'"))
+                conn.commit()
+            if "meeting_url" not in interview_columns:
+                conn.execute(text("ALTER TABLE interviews ADD COLUMN meeting_url TEXT NULL"))
+                conn.commit()
+            if "feishu_event_id" not in interview_columns:
+                conn.execute(text("ALTER TABLE interviews ADD COLUMN feishu_event_id VARCHAR(255) NULL"))
+                conn.commit()
+        if inspector.has_table("feishu_onboarding") and not any(
+            column["name"] == "role" for column in inspector.get_columns("feishu_onboarding")
+        ):
+            conn.execute(text(
+                "ALTER TABLE feishu_onboarding ADD COLUMN role VARCHAR(50) NOT NULL DEFAULT 'Interviewer'"
+            ))
+            conn.commit()
+        if inspector.has_table("jobs") and not any(
+            column["name"] == "created_by_user_id" for column in inspector.get_columns("jobs")
+        ):
+            conn.execute(text("ALTER TABLE jobs ADD COLUMN created_by_user_id INTEGER NULL"))
+            conn.commit()
+        if inspector.has_table("users") and not any(
+            column["name"] == "password_login_enabled" for column in inspector.get_columns("users")
+        ):
+            conn.execute(text("ALTER TABLE users ADD COLUMN password_login_enabled BOOLEAN NOT NULL DEFAULT TRUE"))
+            conn.commit()
+        if inspector.has_table("candidates") and not any(
+            column["name"] == "job_id" for column in inspector.get_columns("candidates")
+        ):
+            conn.execute(text("ALTER TABLE candidates ADD COLUMN job_id INTEGER NULL"))
+            if inspector.has_table("jobs"):
+                conn.execute(text(
+                    "UPDATE candidates SET job_id = (SELECT MIN(jobs.id) FROM jobs "
+                    "WHERE jobs.title = candidates.job HAVING COUNT(*) = 1)"
+                ))
+            conn.commit()
+        try:
+            existing_tables = set(inspect(conn).get_table_names())
+            if "user_login_logs" in existing_tables:
+                login_columns = {column["name"] for column in inspect(conn).get_columns("user_login_logs")}
+                login_migrations = (
+                    ("user_id", "INTEGER NULL"),
+                    ("event_type", "VARCHAR(30) NOT NULL DEFAULT 'legacy'"),
+                    ("result", "VARCHAR(20) NOT NULL DEFAULT 'unknown'"),
+                    ("auth_method", "VARCHAR(30) NOT NULL DEFAULT 'unknown'"),
+                    ("source_ip", "VARCHAR(64) NULL"),
+                    ("user_agent", "VARCHAR(512) NULL"),
+                    ("detail", "VARCHAR(255) NULL"),
+                )
+                for column_name, column_type in login_migrations:
+                    if column_name not in login_columns:
+                        conn.execute(text(
+                            "ALTER TABLE user_login_logs ADD COLUMN " + column_name + " " + column_type
+                        ))
+                        conn.commit()
+                        login_columns.add(column_name)
+                        print("Auto migration: added user_login_logs." + column_name)
+                existing_indexes = {index["name"] for index in inspect(conn).get_indexes("user_login_logs")}
+                for index_name, column_name in (
+                    ("ix_user_login_logs_user_id", "user_id"),
+                    ("ix_user_login_logs_login_time", "login_time"),
+                    ("ix_user_login_logs_event_type", "event_type"),
+                    ("ix_user_login_logs_result", "result"),
+                ):
+                    if index_name not in existing_indexes:
+                        conn.execute(text(
+                            "CREATE INDEX " + index_name + " ON user_login_logs (" + column_name + ")"
+                        ))
+                        conn.commit()
+        except Exception as exc:
+            print(f"Warning: login audit migration skipped: {exc}")
+
         # 1. 补齐 offer_approval_instances.offer_details 字段
         try:
             conn.execute(text("ALTER TABLE offer_approval_instances ADD COLUMN offer_details JSON"))

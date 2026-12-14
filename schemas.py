@@ -1,7 +1,10 @@
 from __future__ import annotations
 from pydantic import BaseModel, Field, field_validator
-from typing import List, Optional, Any, Union
+from typing import List, Optional, Any, Union, Dict
 from datetime import datetime
+
+class PasswordSet(BaseModel):
+    password: str = Field(min_length=8, max_length=128)
 
 class CandidateBase(BaseModel):
     name: str
@@ -55,6 +58,7 @@ class CandidateNoteCreate(BaseModel):
     content: str
 
 class CandidateTransitionRequest(BaseModel):
+    screening_user_id: Optional[int] = None
     action: str # advance, rollback, reject, reenter
     target_stage: Optional[str] = None
     reason: Optional[str] = None
@@ -83,6 +87,11 @@ class JobApplicationBase(BaseModel):
         from_attributes = True
 
 class Candidate(CandidateBase):
+    school: str = ""
+    major: str = ""
+    degree: str = ""
+    graduation_year: str = ""
+    school_tags: List[str] = []
     id: int
     created_at: datetime
     updated_at: datetime
@@ -94,6 +103,7 @@ class Candidate(CandidateBase):
         from_attributes = True
 
 class JobBase(BaseModel):
+    screening_user_id: Optional[int] = None
     title: str
     department: str
     location: str
@@ -110,9 +120,11 @@ class JobBase(BaseModel):
     salary_months: int = 12
 
 class JobCreate(JobBase):
-    pass
+    shared_recruiter_ids: List[int] = Field(default_factory=list)
 
 class JobUpdate(BaseModel):
+    screening_user_id: Optional[int] = None
+    shared_recruiter_ids: Optional[List[int]] = None
     title: Optional[str] = None
     department: Optional[str] = None
     location: Optional[str] = None
@@ -130,11 +142,16 @@ class JobUpdate(BaseModel):
 
 class Job(JobBase):
     id: int
+    is_key_position: bool = False
     created_at: datetime
     updated_at: datetime
 
     class Config:
         from_attributes = True
+
+class JobSettings(Job):
+    shared_recruiter_ids: List[int] = Field(default_factory=list)
+    can_edit: bool
 
 class JobFunnel(BaseModel):
     new: int
@@ -144,6 +161,7 @@ class JobFunnel(BaseModel):
 
 class JobWithFunnel(Job):
     funnel: JobFunnel
+    can_edit: bool = True
 
 class DictItemBase(BaseModel):
     name: str
@@ -211,6 +229,16 @@ class InterviewCreate(BaseModel):
     start_time: datetime
     end_time: datetime
     location: str
+    interview_type: str = "onsite"
+
+class InterviewBulkCreate(BaseModel):
+    candidate_id: int
+    interviewer_ids: List[int] = Field(min_length=1, max_length=20)
+    job_title: str
+    start_time: datetime
+    end_time: datetime
+    location: str
+    interview_type: str = "onsite"
 
 class InterviewUpdateFeedback(BaseModel):
     feedback_result: str
@@ -224,8 +252,11 @@ class InterviewUpdateFeedback(BaseModel):
     confirm_rejection: bool = False
 
 class Interview(InterviewCreate):
+    feishu_event_id: Optional[str] = None
+    meeting_url: Optional[str] = None
     id: int
     status: str
+    feishu_notification: Optional[Dict[str, Any]] = None
     feedback_result: Optional[str] = None
     feedback_text: Optional[str] = None
     professional_score: Optional[int] = None
@@ -305,6 +336,13 @@ class UserInvitationCreate(BaseModel):
     department: Optional[str] = None
     role: str
 
+class CollaboratorAccountCreate(BaseModel):
+    email: str
+    name: str
+    department: Optional[str] = None
+    role: str
+    password: str = Field(min_length=8, max_length=128)
+
 class UserInvitationResponse(BaseModel):
     id: int
     email: str
@@ -339,11 +377,27 @@ class SystemTaskResponse(BaseModel):
 class CandidateScreenRequest(BaseModel):
     action: str  # "pass" / "fail"
 
+class PendingScreeningCandidate(BaseModel):
+    id: int
+    name: str
+    job: str
+    stage: str
+    exp: str
+    created_at: datetime
+    has_resume: bool
+
 class UserLoginLogResponse(BaseModel):
     id: int
     email: str
     login_time: datetime
-    is_online: bool
+    user_id: Optional[int] = None
+    event_type: str = "legacy"
+    result: str = "unknown"
+    auth_method: str = "unknown"
+    source_ip: Optional[str] = None
+    user_agent: Optional[str] = None
+    detail: Optional[str] = None
+    is_online: Optional[bool] = None
 
     class Config:
         from_attributes = True
@@ -356,14 +410,14 @@ class OfferApprovalRuleCreate(BaseModel):
     name: str
     department: Optional[str] = None
     job_level: Optional[str] = None
-    steps: list[OfferApprovalRuleStep]
+    steps: List[OfferApprovalRuleStep]
 
 class OfferApprovalRuleResponse(BaseModel):
     id: int
     name: str
     department: Optional[str] = None
     job_level: Optional[str] = None
-    steps: list[OfferApprovalRuleStep]
+    steps: List[OfferApprovalRuleStep]
     created_at: datetime
 
     class Config:

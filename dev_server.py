@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import httpx2
+from httpx_compat import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -17,9 +17,9 @@ DEFAULT_UPSTREAM = "http://127.0.0.1:18001"
 PAGES = frozenset({
     "index.html", "interviewer-workbench.html", "candidates.html",
     "talent-pool.html", "candidate-detail.html", "interviews.html",
-    "interview-detail.html", "jobs.html", "add-candidate.html",
+    "interview-detail.html", "my-screening.html", "jobs.html", "add-candidate.html",
     "add-job.html", "login.html", "register.html", "settings.html",
-    "portal.html",
+    "portal.html", "feishu-activate.html",
 })
 HOP_HEADERS = frozenset({
     "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
@@ -53,9 +53,9 @@ def create_app(upstream=DEFAULT_UPSTREAM, *, transport=None, local_port=DEFAULT_
 
     @asynccontextmanager
     async def lifespan(app):
-        async with httpx2.AsyncClient(
+        async with httpx.AsyncClient(
             transport=transport, trust_env=False, follow_redirects=False,
-            timeout=httpx2.Timeout(120, connect=5),
+            timeout=httpx.Timeout(120, connect=5),
         ) as client:
             app.state.backend = client
             yield
@@ -82,7 +82,7 @@ def create_app(upstream=DEFAULT_UPSTREAM, *, transport=None, local_port=DEFAULT_
         )
         try:
             response = await client.send(outgoing, stream=True)
-        except httpx2.RequestError:
+        except httpx.RequestError:
             return JSONResponse(
                 status_code=503,
                 content={"detail": f"测试数据服务无法连接。请确认 {urlsplit(upstream).port} SSH 隧道仍在运行；数据未被清空。"},

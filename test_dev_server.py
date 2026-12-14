@@ -1,10 +1,10 @@
 import json
 
 import anyio
-import httpx2
 import pytest
 
 from dev_server import DEFAULT_PORT, DEFAULT_UPSTREAM, create_app, validate_upstream
+from httpx_compat import httpx
 
 
 pytestmark = pytest.mark.no_db
@@ -15,15 +15,15 @@ def backend_response(status=200, *, content=b"", json_data=None, headers=None):
     if json_data is not None:
         content = json.dumps(json_data).encode()
         headers["Content-Type"] = "application/json"
-    return httpx2.Response(status, stream=httpx2.ByteStream(content), headers=headers)
+    return httpx.Response(status, stream=httpx.ByteStream(content), headers=headers)
 
 
 def run_check(check, handler):
     async def run():
-        app = create_app(transport=httpx2.MockTransport(handler))
+        app = create_app(transport=httpx.MockTransport(handler))
         async with app.router.lifespan_context(app):
-            async with httpx2.AsyncClient(
-                transport=httpx2.ASGITransport(app=app), base_url="http://local",
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://local",
             ) as client:
                 await check(client)
     anyio.run(run)
@@ -76,7 +76,7 @@ def test_dev_server_forwards_auth_query_pdf_and_write_body_without_retry():
 def test_dev_server_preserves_unauthorized_and_reports_tunnel_failure():
     def backend(request):
         if request.url.path == "/healthz":
-            raise httpx2.ConnectError("Tunnel unavailable", request=request)
+            raise httpx.ConnectError("Tunnel unavailable", request=request)
         return backend_response(401, json_data={"detail": "Not authenticated"})
 
     async def check(client):

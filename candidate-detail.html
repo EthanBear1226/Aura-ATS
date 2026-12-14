@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>候选人详情 - Aura ATS</title>
-    <link rel="stylesheet" href="assets/css/styles.css?v=42">
+    <link rel="stylesheet" href="assets/css/styles.css?v=9854d62">
     <script src="assets/vendor/lucide-0.468.0/lucide.min.js"></script>
     <script src="assets/js/candidate-profile.js"></script>
     <style>
@@ -71,6 +71,8 @@
         }
         .profile-edit-button { border: 0; background: transparent; color: #4e5969; cursor: pointer; width: 32px; height: 32px; padding: 7px; }
         .profile-edit-button svg { width: 18px; height: 18px; }
+        .profile-delete-button { border:0; background:transparent; color:#d4380d; cursor:pointer; width:32px; height:32px; padding:7px; }
+        .profile-delete-button svg { width:18px; height:18px; }
         .profile-editor { box-sizing: border-box; width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow: auto; border: 1px solid #e5e6eb; border-radius: 8px; padding: 24px; color: #1f2329; }
         .profile-editor::backdrop { background: rgba(0, 0, 0, .35); }
         .profile-editor h2 { font-size: 18px; margin: 0 0 20px; }
@@ -320,6 +322,28 @@
             min-width: 0;
             height: var(--detail-pane-height, calc(100vh - 180px));
             min-height: 640px;
+        }
+        .middle-ai-pane:not(.interview-mode) { display: none; }
+        .middle-ai-pane.interview-mode { min-height: 0; }
+        .middle-ai-pane > .middle-ai-card[hidden] { display: none; }
+        .middle-ai-pane.interview-mode #tab-pane-1.active {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 18px;
+            box-sizing: border-box;
+            background: #fff;
+            border: 1px solid #e5e6eb;
+            border-radius: 8px;
+        }
+        .middle-ai-pane.interview-mode #interview-records-box {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            text-align: left;
+            background: #fff;
+            border: 0;
+            padding: 0;
         }
 
         .middle-ai-card {
@@ -1046,6 +1070,15 @@
             background: #fbfcfe;
             text-align: center;
         }
+        .interview-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+        .interview-toolbar h3 { margin:0; font-size:16px; }
+        #candidate-schedule[hidden] { display:none; }
+        #interview-records-box { color:#4e5969; font-size:14px; line-height:1.65; }
+        #interview-records-box article { padding:12px 0; border-top:1px solid #e5e6eb; overflow-wrap:anywhere; }
+        #schedule-page { padding:0; border:0; width:min(980px,calc(100% - 48px)); max-width:100%; height:min(680px,calc(100dvh - 48px)); max-height:100dvh; border-radius:8px; margin:auto; }
+        #schedule-page::backdrop { background:rgba(29,33,41,.4); }
+        #schedule-page .drawer { position:static; width:100%; height:100%; box-shadow:none; }
+        @media(max-width:640px) { #schedule-page { width:100%; height:100dvh; border-radius:0; } }
     </style>
 </head>
 <body>
@@ -1071,7 +1104,9 @@
 
             <!-- 右侧快捷关闭与编辑图标 -->
             <div style="display:flex; align-items:center; gap:12px; color:#86909c;">
+                <button type="button" class="profile-edit-button" id="profile-reextract-button" title="从简历重新读取基础信息" aria-label="从简历重新读取基础信息" onclick="reextractCandidateBasics()" hidden><i data-lucide="scan-text" aria-hidden="true"></i></button>
                 <button type="button" class="profile-edit-button" id="profile-edit-button" title="编辑基本信息" aria-label="编辑基本信息" onclick="openEditModal()" hidden><i data-lucide="pencil" aria-hidden="true"></i></button>
+                <button type="button" class="profile-delete-button" id="profile-delete-button" title="删除测试候选人" aria-label="删除测试候选人" onclick="deleteCurrentCandidate()" hidden><i data-lucide="trash-2" aria-hidden="true"></i></button>
                 <span style="cursor:pointer; padding:4px;" title="返回候选人列表" onclick="window.location.href='candidates.html'">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </span>
@@ -1191,10 +1226,12 @@
 
                 <!-- Tab 1: 面试/排期 -->
                 <div id="tab-pane-1" class="tab-pane-content">
-                    <h3 style="font-size:16px; margin-bottom:16px;">📅 面试安排与评价记录</h3>
-                    <div id="interview-records-box" style="background:#fafafa; border:1px solid #e5e6eb; padding:24px; border-radius:8px; text-align:center; color:#86909c;">
-                        暂无已完成的面试评价记录，可点击右侧【安排面试】发起轮次排期。
+                    <div class="interview-toolbar">
+                        <h3>面试安排与评价记录</h3>
+                        <button type="button" id="candidate-schedule" class="btn btn-primary" hidden onclick="openCandidateSchedule()">安排面试</button>
                     </div>
+                    <div id="interview-records-box" aria-live="polite">正在加载面试记录…</div>
+                    <dialog id="schedule-page" aria-label="安排面试" oncancel="event.preventDefault(); closeScheduleDrawer()"></dialog>
                 </div>
 
                 <!-- Tab 2: 考试/测评/AI面试 -->
@@ -1351,7 +1388,7 @@
                     <button class="btn-white-action" onclick="switchNavTab(4)">
                         添加备注
                     </button>
-                    <button class="btn-white-action" onclick="openDetailRecommendModal()">
+                    <button class="btn-white-action" onclick="openAdvanceModal('部门筛选')">
                         推荐部门
                     </button>
                 </div>
@@ -1413,6 +1450,63 @@
 
         function showConfirm(msg, onOk) {
             if (confirm(msg)) onOk();
+        }
+
+        async function readApiPayload(response) {
+            const body = await response.text();
+            try {
+                return body ? JSON.parse(body) : {};
+            } catch (_) {
+                return { detail: body.slice(0, 240) || `HTTP ${response.status}` };
+            }
+        }
+
+        async function reextractCandidateBasics() {
+            if (!currentCandidate) return;
+            const button = document.getElementById('profile-reextract-button');
+            button.disabled = true;
+            try {
+                const response = await authFetch(`/api/candidates/${currentCandidate.id}/extract-basic-profile`, { method: 'POST' });
+                const data = await readApiPayload(response);
+                if (!response.ok) throw new Error(data.detail || '读取失败');
+                renderCandidateData(data);
+                showToast(data.name && data.name !== '姓名待补充' ? '已从简历更新基础信息' : '已读取简历；未识别到姓名，请检查简历首部格式');
+            } catch (error) {
+                showToast(error.message || '读取简历失败', 'error');
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function deleteCurrentCandidate() {
+            if (!currentCandidate) return;
+            const name = currentCandidate.name || '未命名候选人';
+            if (!confirm(`确定从 SEP 测试环境删除「${name}」及其简历、面试、申请、任务和审批记录吗？此操作无法撤销。`)) return;
+            const button = document.getElementById('profile-delete-button');
+            button.disabled = true;
+            try {
+                const response = await authFetch(`/api/candidates/${currentCandidate.id}`, { method: 'DELETE' });
+                const data = await readApiPayload(response);
+                if (!response.ok) throw new Error(data.detail || '删除失败');
+                window.location.href = 'candidates.html';
+            } catch (error) {
+                button.disabled = false;
+                showToast(error.message || '删除失败', 'error');
+            }
+        }
+
+        async function refreshCandidateRuntimeCapabilities(candidate) {
+            const removeButton = document.getElementById('profile-delete-button');
+            const reextractButton = document.getElementById('profile-reextract-button');
+            reextractButton.hidden = !canExtractResumeContacts() || !candidate.pdf_path;
+            try {
+                const response = await authFetch('/api/runtime-capabilities');
+                const capabilities = response.ok ? await response.json() : {};
+                removeButton.hidden = !capabilities.candidate_delete_enabled;
+            } catch (_) {
+                removeButton.hidden = true;
+            }
+            if (window.lucide) lucide.createIcons();
         }
 
         // 动态自适应浏览器视口高度，铺满剩余留白空间，消除底部大面积留白
@@ -1908,8 +2002,22 @@
             document.querySelectorAll('.tab-nav-item').forEach((t, i) => {
                 t.classList.toggle('active', i === idx);
             });
-            document.querySelectorAll('.tab-pane-content').forEach((p, i) => {
-                p.classList.toggle('active', i === idx);
+            const leftContent = document.querySelector('.left-content-card');
+            const middlePane = document.querySelector('.middle-ai-pane');
+            const aiCard = middlePane.querySelector('.middle-ai-card');
+            const interviewPane = document.getElementById('tab-pane-1');
+            if (idx === 1) {
+                middlePane.append(interviewPane);
+                middlePane.classList.add('interview-mode');
+                aiCard.hidden = true;
+            } else {
+                leftContent.append(interviewPane);
+                middlePane.classList.remove('interview-mode');
+                aiCard.hidden = false;
+            }
+            document.querySelectorAll('.tab-pane-content').forEach(pane => {
+                const isInterviewLayout = idx === 1 && ['tab-pane-0', 'tab-pane-1'].includes(pane.id);
+                pane.classList.toggle('active', isInterviewLayout || pane.id === `tab-pane-${idx}`);
             });
 
             if (idx === 3) {
@@ -2019,7 +2127,7 @@
             }
         }
 
-        function openAdvanceModal(toStage) {
+        async function openAdvanceModal(toStage) {
             if (!currentCandidate) return;
             pendingAdvanceStage = toStage;
             const toEl = document.getElementById('advanceTargetStage');
@@ -2027,6 +2135,26 @@
             if (toEl) toEl.innerText = toStage;
             if (input) input.value = '';
             document.getElementById('advanceModal').style.display = 'flex';
+            const recommending = toStage === '部门筛选';
+            document.getElementById('reviewerField').hidden = !recommending;
+            document.getElementById('advanceQuickNotes').hidden = recommending;
+            input.placeholder = recommending ? '给筛选人的推荐说明（选填）' : '流转备注（选填）';
+            document.querySelector('#advanceModal button[onclick="submitAdvance()"]').textContent = recommending ? '推荐并进入部门筛选' : '确认推进';
+            document.getElementById('advanceHeading').textContent = recommending ? '推荐给用人部门' : '推进候选人流程';
+            const select = document.getElementById('screeningReviewer');
+            if (recommending) {
+                select.replaceChildren(new Option('正在加载账号…', ''));
+                try {
+                    const res = await authFetch('/api/screening/accounts?job_title=' + encodeURIComponent(currentCandidate.job || ''));
+                    if (!res.ok) throw new Error();
+                    const {accounts, default_id} = await res.json();
+                    select.replaceChildren(new Option(accounts.length ? '选择筛选人账号' : '暂无可选账号', ''),
+                        ...accounts.map(u => new Option(u.name + ' · ' + u.email, u.id)));
+                    select.value = default_id || '';
+                } catch {
+                    select.replaceChildren(new Option('账号加载失败，请重新打开', ''));
+                }
+            }
         }
 
         function closeAdvanceModal() {
@@ -2036,6 +2164,8 @@
 
         async function submitAdvance() {
             if (!currentCandidate) return;
+            const reviewer = Number(document.getElementById('screeningReviewer').value);
+            if (pendingAdvanceStage === '部门筛选' && !reviewer) return showToast('请选择简历筛选人', 'error');
             const reason = (document.getElementById('advanceNoteInput').value || '').trim();
             const user = JSON.parse(localStorage.getItem('aura_user') || '{}');
             const operator = user.name || 'HR';
@@ -2049,6 +2179,7 @@
                     body: JSON.stringify({
                         action: 'advance',
                         target_stage: pendingAdvanceStage,
+                        screening_user_id: pendingAdvanceStage === '部门筛选' ? reviewer : null,
                         reason: reason || '阶段正常推进',
                         operator: operator
                     })
@@ -2441,9 +2572,42 @@
         }
 
         // 强力防卡死自愈渲染引擎
+        function openCandidateSchedule() {
+            if (!currentCandidate || document.getElementById('candidate-schedule').hidden) return;
+            const candidate = currentCandidate;
+            openScheduleDrawer(candidate.name || '姓名待补充', candidate.email, candidate.job, candidate.id);
+            const dialog = document.getElementById('schedule-page');
+            dialog.append(document.getElementById('globalScheduleDrawer'));
+            dialog.showModal();
+        }
+
+        function renderCandidateInterviews(candidate) {
+            const role = JSON.parse(localStorage.getItem('aura_user') || '{}')?.role;
+            document.getElementById('candidate-schedule').hidden =
+                !['SuperAdmin', 'Admin', 'Recruiter', 'HiringManager'].includes(role) ||
+                ['已归档', '已淘汰', '归档', '淘汰'].includes(candidate.stage);
+            const box = document.getElementById('interview-records-box');
+            const records = [...(candidate.interviews || [])].sort((a,b) => (b.start_time || '').localeCompare(a.start_time || ''));
+            box.replaceChildren();
+            if (!records.length) box.textContent = '暂无面试安排';
+            for (const item of records) {
+                const row = document.createElement('article');
+                const title = document.createElement('strong');
+                title.textContent = [item.start_time?.replace('T',' ').slice(0,16), item.status || '已安排'].filter(Boolean).join(' · ');
+                const details = document.createElement('div');
+                details.textContent = [item.interviewer_name, item.location, item.feedback_result, item.feedback_text].filter(Boolean).join(' · ');
+                row.append(title, details);
+                box.append(row);
+            }
+        }
+
+        window.addEventListener('interview-scheduled', () => loadDetail());
+
         function renderCandidateData(candidate) {
             if (!candidate) return;
             currentCandidate = candidate;
+            renderCandidateInterviews(candidate);
+            refreshCandidateRuntimeCapabilities(candidate);
 
             const meta = extractCandidateMetaFromText(candidate);
 
@@ -2929,7 +3093,7 @@
                                 <div><strong>办公地点：</strong> <span class="moka-tag-capsule">${details.work_area || '北京（融新）'}</span></div>
                                 <div><strong>联系人：</strong> <span class="moka-tag-capsule">曹亦雄</span></div>
                                 <div><strong>联系电话：</strong> <span class="moka-tag-capsule">15810635212</span></div>
-                                <div><strong>联系邮箱：</strong> <span class="moka-tag-capsule">caoyixiong@xueqiu.com</span></div>
+                                <div><strong>联系邮箱：</strong> <span class="moka-tag-capsule">hr@example.com</span></div>
                             </div>
 
                             <div style="color:#86909c; font-size:12.5px; line-height:1.6; border-top:1px solid #f2f3f5; padding-top:14px; margin-bottom:18px;">
@@ -3292,44 +3456,6 @@
             }
         }
 
-        function openDetailRecommendModal() {
-            const modal = document.getElementById('detailRecommendModal');
-            if (modal) {
-                const note = document.getElementById('detailRecommendNote');
-                if (note) note.value = '';
-                modal.style.display = 'flex';
-            }
-        }
-
-        function closeDetailRecommendModal() {
-            const modal = document.getElementById('detailRecommendModal');
-            if (modal) modal.style.display = 'none';
-        }
-
-        async function submitDetailRecommend() {
-            const noteEl = document.getElementById('detailRecommendNote');
-            const noteVal = noteEl ? noteEl.value.trim() : '';
-            try {
-                const res = await fetch(`/api/candidates/${candidateId}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        stage: '用人部门筛选',
-                        details: noteVal ? `推荐至用人部门筛选：${noteVal}` : '推荐至用人部门筛选'
-                    })
-                });
-                if (res.ok) {
-                    showToast('已成功推荐候选人至用人部门筛选！', 'success');
-                    closeDetailRecommendModal();
-                    await loadDetail();
-                } else {
-                    showToast('推荐失败，请稍后重试', 'error');
-                }
-            } catch (err) {
-                console.error(err);
-                showToast('网络异常，推荐失败', 'error');
-            }
-        }
 
         async function confirmCandidateOnboard() {
             if (!currentCandidate) return;
@@ -3401,38 +3527,22 @@
         </div>
     </div>
 
-    <!-- 推荐给用人部门 真实弹窗 -->
-    <div class="modal-overlay" id="detailRecommendModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.4); z-index:9999; justify-content:center; align-items:center; backdrop-filter:blur(2px);">
-        <div class="modal-card" style="background:#fff; width:480px; border-radius:10px; padding:24px; box-shadow:0 16px 40px rgba(0,0,0,0.12); display:flex; flex-direction:column;">
-            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #f2f3f5; padding-bottom:12px; margin-bottom:16px;">
-                <h3 style="margin:0; font-size:15px; font-weight:600; color:#1f2329;">
-                    推荐候选人至用人部门
-                </h3>
-                <span style="cursor:pointer; font-size:18px; color:#86909c;" onclick="closeDetailRecommendModal()">✕</span>
-            </div>
-            <div style="font-size:13px; color:#4e5969; margin-bottom:8px;">
-                将该候选人流转至【用人部门筛选】节点，用人部门主管可在管理面板实时查看评估：
-            </div>
-            <textarea id="detailRecommendNote" placeholder="填写推荐评语或评估理由（选填）..." style="width:100%; height:90px; border:1px solid #e5e6eb; border-radius:6px; padding:10px; font-size:13px; resize:none; outline:none; font-family:inherit; margin-bottom:16px; box-sizing:border-box;"></textarea>
-            <div style="display:flex; justify-content:flex-end; gap:10px;">
-                <button class="moka-btn-gray" onclick="closeDetailRecommendModal()" style="border-radius:4px; font-size:13px; padding:6px 16px;">取消</button>
-                <button style="background:var(--primary-color, #165dff); color:#fff; border:none; border-radius:4px; font-size:13px; padding:6px 18px; font-weight:500; cursor:pointer;" onclick="submitDetailRecommend()">确认推荐</button>
-            </div>
-        </div>
-    </div>
     <!-- 推进流程 Modal 弹窗 -->
     <div class="modal-overlay" id="advanceModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.4); z-index:9999; justify-content:center; align-items:center; backdrop-filter:blur(2px);">
         <div class="modal-card" style="background:#fff; width:480px; border-radius:10px; padding:24px; box-shadow:0 16px 40px rgba(0,0,0,0.12); display:flex; flex-direction:column;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #f2f3f5; padding-bottom:12px; margin-bottom:16px;">
                 <h3 style="margin:0; font-size:16px; font-weight:600; color:#1f2329; display:flex; align-items:center; gap:8px;">
-                    <i data-lucide="arrow-right-circle" style="width:18px; height:18px; color:#165dff;"></i> 推进候选人流程
+                    <i data-lucide="arrow-right-circle" style="width:18px; height:18px; color:#165dff;"></i><span id="advanceHeading">推进候选人流程</span>
                 </h3>
                 <span style="cursor:pointer; font-size:18px; color:#86909c;" onclick="closeAdvanceModal()">✕</span>
             </div>
             <div style="font-size:13px; color:#4e5969; margin-bottom:12px; line-height:1.5;">
                 确认将该候选人推进至下一个流程节点：<strong id="advanceTargetStage" style="color:#165dff; font-size:14px;">--</strong> ？
             </div>
-            <div style="margin-bottom:10px;">
+            <label id="reviewerField" hidden style="margin-bottom:16px;color:#344054;font-size:13px">推荐给 *
+                <select id="screeningReviewer" style="display:block;width:100%;margin-top:6px;padding:9px;border:1px solid #cdd5df;border-radius:6px;background:white"></select>
+            </label>
+            <div id="advanceQuickNotes" style="margin-bottom:10px;">
                 <div style="font-size:12px; color:#86909c; margin-bottom:6px;">快捷备注选项：</div>
                 <div style="display:flex; flex-wrap:wrap; gap:6px;">
                     <span class="quick-pill" onclick="document.getElementById('advanceNoteInput').value = this.innerText">简历契合度高，通过初步评估</span>
@@ -3578,6 +3688,6 @@
         </main>
     </div>
 
-    <script src="assets/js/app.js?v=42"></script>
+    <script src="assets/js/app.js?v=9854d62"></script>
 </body>
 </html>

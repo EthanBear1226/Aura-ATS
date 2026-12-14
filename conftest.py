@@ -35,15 +35,30 @@ def db_session():
 
 
 @pytest.fixture
+def share_candidate_job(db_session):
+    def share(candidate, email):
+        import models
+
+        recruiter = db_session.query(models.User).filter_by(email=email, role="Recruiter").one()
+        job = models.Job(title=candidate.job, department="Engineering", location="Beijing", hr_name="HR")
+        db_session.add(job)
+        db_session.flush()
+        candidate.job_id = job.id
+        db_session.add(models.JobRecruiterShare(job_id=job.id, user_id=recruiter.id))
+        db_session.commit()
+    return share
+
+
+@pytest.fixture
 def client():
     class ASGITestClient:
         def request(self, method, url, **kwargs):
             async def _send():
-                import httpx2
+                from httpx_compat import httpx
                 from main import app
 
-                transport = httpx2.ASGITransport(app=app)
-                async with httpx2.AsyncClient(
+                transport = httpx.ASGITransport(app=app)
+                async with httpx.AsyncClient(
                     transport=transport,
                     base_url="http://testserver",
                     follow_redirects=True,

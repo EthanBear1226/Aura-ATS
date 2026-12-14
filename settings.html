@@ -7,15 +7,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>系统设置 | Aura</title>
-    <link rel="stylesheet" href="assets/css/styles.css?v=17">
-    <link rel="stylesheet" href="assets/css/interviewer-accounts.css?v=44">
+    <link rel="stylesheet" href="assets/css/styles.css?v=9854d62">
+    <link rel="stylesheet" href="assets/css/interviewer-accounts.css?v=46">
+    <link rel="stylesheet" href="assets/css/feishu-accounts.css?v=2">
     <style>
         .settings-layout { display: flex; height: calc(100vh - 64px); background: #fff; }
-        .settings-nav { width: 240px; border-right: 1px solid var(--border-color); background: #fafafa; padding: 24px 0; }
-        .settings-nav-header { padding: 0 24px 16px; font-size: 12px; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 1px; font-weight: 600; }
-        .settings-nav-item { padding: 12px 24px; cursor: pointer; color: var(--text-primary); font-weight: 500; font-size: 14px; transition: var(--transition); border-right: 3px solid transparent; }
-        .settings-nav-item:hover { background: #f0f0f0; }
-        .settings-nav-item.active { background: #e8f4fd; color: var(--primary-color); border-right-color: var(--primary-color); }
+        .settings-nav { width: 250px; flex: 0 0 250px; border-right: 1px solid var(--border-color); background: #f8f9fb; padding: 28px 14px; }
+        .settings-nav-header { padding: 0 12px 12px; font-size: 11px; text-transform: uppercase; color: #7b8493; letter-spacing: .08em; font-weight: 700; }
+        .settings-nav-item { display: block; width: 100%; box-sizing: border-box; padding: 11px 13px; margin: 3px 0; cursor: pointer; color: #424b59; font-weight: 500; font-size: 14px; line-height: 1.4; transition: background .16s ease, color .16s ease, box-shadow .16s ease; border: 0; border-radius: 6px; border-right: 0; background: transparent; text-align: left; font-family: inherit; }
+        .settings-nav-item:hover { background: #eef1f5; color: #202938; }
+        .settings-nav-item.active { background: #e7f2ff; color: #0878dc; box-shadow: inset 3px 0 #1683ee; font-weight: 600; }
         
         .settings-content { flex: 1; padding: 40px 60px; overflow-y: auto; background: var(--card-bg); }
         .settings-section { display: none; max-width: 900px; }
@@ -111,15 +112,15 @@
             <div class="settings-layout">
                 <div class="settings-nav">
                     <div class="settings-nav-header">基础配置</div>
-                    <div class="settings-nav-item active" onclick="switchSetting('departments', event)">🏢 部门架构</div>
-                    <div class="settings-nav-item" onclick="switchSetting('interviewers', event)">👥 人员管理</div>
-                    <button class="settings-nav-item account-nav" data-setting="interviewer-accounts" onclick="switchSetting('interviewer-accounts', event)">面试官绑定</button>
-                    <div class="settings-nav-item" onclick="switchSetting('locations', event)">📍 面试地点</div>
-                    <div class="settings-nav-item" onclick="switchSetting('processes', event)">🔄 面试流程</div>
-                    <div class="settings-nav-item" onclick="switchSetting('categories', event)">🏷️ 职位类别</div>
-                    <div class="settings-nav-item" onclick="switchSetting('email-templates', event)">📧 邮件模板</div>
-                    <div class="settings-nav-item" onclick="switchSetting('feedback-templates', event)">📝 评价模板</div>
-                    <div class="settings-nav-item" onclick="switchSetting('offer-approval', event)">📋 Offer 审批配置</div>
+                    <div class="settings-nav-item active" onclick="switchSetting('departments', event)">部门架构</div>
+                    <div class="settings-nav-item" onclick="switchSetting('interviewers', event)">系统管理员</div>
+                    <button class="settings-nav-item account-nav" data-setting="interviewer-accounts" onclick="switchSetting('interviewer-accounts', event)">协作账号</button>
+                    <div class="settings-nav-item" onclick="switchSetting('locations', event)">面试地点</div>
+                    <div class="settings-nav-item" onclick="switchSetting('processes', event)">面试流程</div>
+                    <div class="settings-nav-item" onclick="switchSetting('categories', event)">职位类别</div>
+                    <div class="settings-nav-item" onclick="switchSetting('email-templates', event)">邮件模板</div>
+                    <div class="settings-nav-item" onclick="switchSetting('feedback-templates', event)">评价模板</div>
+                    <div class="settings-nav-item" onclick="switchSetting('offer-approval', event)">Offer 审批配置</div>
                 </div>
 
                 <div class="settings-content">
@@ -160,7 +161,7 @@
                                 <h2 class="section-title" style="font-size:18px; display:flex; align-items:center; gap:8px;">
                                     <span>👥</span>系统管理员账号
                                 </h2>
-                                <button class="btn btn-primary" onclick="openInviteModal('Admin', true)">+ 邀请系统管理员</button>
+                                <button class="btn btn-primary" onclick="openInviteModal()">+ 邀请系统管理员</button>
                             </div>
                             <table class="table-container">
                                 <thead>
@@ -178,52 +179,62 @@
                             </table>
                         </div>
 
-                        <!-- 子板块 2：协作人账号 -->
-                        <div style="background:var(--card-bg); border:1px solid var(--border-color); border-radius:12px; padding:36px; box-shadow:0 4px 12px rgba(0,0,0,0.02);">
-                            <div class="section-header" style="margin-top:0;">
-                                <h2 class="section-title" style="font-size:18px; display:flex; align-items:center; gap:8px;">
-                                    <span>👥</span>协作人账号
-                                </h2>
-                                <button class="btn btn-primary" onclick="openInviteModal('Interviewer', false)">+ 邀请协作人</button>
-                            </div>
-                            <table class="table-container">
-                                <thead>
-                                    <tr>
-                                        <th>展示姓名</th>
-                                        <th>工作邮箱</th>
-                                        <th>所配角色</th>
-                                        <th>所属部门</th>
-                                        <th>创建时间</th>
-                                        <th>当前状态</th>
-                                        <th style="text-align:right;">操作</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tb-invitations-collaborator"></tbody>
-                            </table>
-                        </div>
                     </div>
 
                     <section id="sec-interviewer-accounts" class="settings-section">
                         <div class="section-header account-heading">
-                            <h2 class="section-title">面试官绑定</h2>
+                            <h2 class="section-title">协作账号</h2>
                             <div class="account-heading-actions">
-                                <button type="button" class="btn" id="accountRefresh">刷新</button>
-                                <button type="button" class="btn btn-primary" id="accountAddPerson">新增面试官</button>
+                                <button type="button" class="btn" id="accountRefresh" title="刷新" aria-label="刷新协作账号"><i data-lucide="refresh-cw"></i></button>
+                                <button type="button" class="btn btn-primary" id="accountAddPerson"><i data-lucide="user-plus"></i>邀请协作人</button>
                             </div>
                         </div>
+                        <dl class="feishu-config" id="onboardingConfig"></dl>
+                        <p id="onboardingConfigError" class="account-dialog-error" role="status"></p>
                         <div class="account-toolbar">
                             <label for="accountSearch">搜索人员</label>
-                            <input id="accountSearch" type="search" placeholder="姓名、邮箱或部门" autocomplete="off">
+                            <input id="accountSearch" type="search" placeholder="姓名、邮箱、角色或部门" autocomplete="off">
                             <span id="accountCount" role="status"></span>
                         </div>
                         <div id="accountListStatus" role="status"></div>
                         <div class="account-table-wrap">
                             <table class="account-table">
-                                <thead><tr><th>面试官 / 部门</th><th>登录账号</th><th>状态</th><th>操作</th></tr></thead>
+                                <thead><tr><th>姓名 / 部门</th><th>企业邮箱</th><th>角色</th><th>飞书激活状态</th><th>操作</th></tr></thead>
                                 <tbody id="accountRows"></tbody>
                             </table>
                         </div>
                     </section>
+
+                    <dialog id="onboardingDialog" class="account-dialog" aria-labelledby="onboardingTitle">
+                        <form id="onboardingForm">
+                            <h3 id="onboardingTitle">邀请协作人</h3>
+                            <div class="form-group">
+                                <label for="onboardingRole">角色</label>
+                                <select class="form-control" id="onboardingRole">
+                                    <option value="Interviewer">面试官</option>
+                                    <option value="HiringManager">用人经理</option>
+                                    <option value="Recruiter">招聘HR</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="onboardingEmail">企业邮箱</label>
+                                <input class="form-control" id="onboardingEmail" type="email" required maxlength="255" autocomplete="off" placeholder="name@company.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="onboardingName">姓名</label>
+                                <input class="form-control" id="onboardingName" type="text" maxlength="100" autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="onboardingDepartment">部门</label>
+                                <select class="form-control" id="onboardingDepartment"><option value="">未分配部门</option></select>
+                            </div>
+                            <p id="onboardingDialogStatus" class="account-dialog-error" role="status"></p>
+                            <footer>
+                                <button type="button" class="btn" id="onboardingCancel">取消</button>
+                                <button type="submit" class="btn btn-primary" id="onboardingSend"><i data-lucide="send"></i>发送飞书激活通知</button>
+                            </footer>
+                        </form>
+                    </dialog>
 
                     <!-- Locations -->
                     <div id="sec-locations" class="settings-section">
@@ -346,7 +357,8 @@
     <!-- 高保真成员邀请弹窗 -->
     <div class="modal-overlay" id="inviteModal">
         <div class="modal-card">
-            <h2 id="inviteModalTitle">邀请新成员</h2>
+            <h2>邀请系统管理员</h2>
+            <p id="accountModeHint" class="account-mode-hint">对方通过邮件邀请链接设置密码后激活账号。</p>
             <div class="form-group" style="margin-bottom:16px;">
                 <label>姓名<span class="required-mark">*</span></label>
                 <input type="text" id="inviteName" class="form-control" placeholder="如: 张三" autocomplete="off">
@@ -358,7 +370,7 @@
             <div class="form-group" style="margin-bottom:16px;">
                 <label>角色权限<span class="required-mark">*</span></label>
                 <select id="inviteRole" class="form-control">
-                    <!-- 动态注入 options -->
+                    <option value="Admin">系统管理员</option>
                 </select>
             </div>
             <div class="form-group" style="margin-bottom:16px; position:relative;">
@@ -379,7 +391,7 @@
             
             <div style="display:flex; gap:12px; margin-top:32px;">
                 <button class="btn" style="flex:1; justify-content:center; padding:12px;" onclick="closeInviteModal()">取消</button>
-                <button class="btn btn-primary" id="btnSubmitInvite" style="flex:1; justify-content:center; padding:12px;" onclick="submitInvitation()">发送邀约</button>
+                <button class="btn btn-primary" id="btnSubmitInvite" style="flex:1; justify-content:center; padding:12px;" onclick="submitInvitation()">发送邀请</button>
             </div>
         </div>
     </div>
@@ -457,8 +469,9 @@
         </div>
     </div>
 
-    <script src="assets/js/app.js?v=42"></script>
-    <script src="assets/js/interviewer-accounts.js?v=44" defer></script>
+    <script src="assets/js/app.js?v=9854d62"></script>
+    <script src="assets/vendor/lucide-0.468.0/lucide.min.js"></script>
+    <script src="assets/js/feishu-onboarding.js?v=5" defer></script>
     <script>
         let currentDictType = '';
 
@@ -892,13 +905,18 @@
             
             const deptSelect = document.getElementById('ruleDept');
             if (deptSelect) {
-                let deptOptions = '<option value="">全部部门</option>';
-                if (cachedDicts && cachedDicts['departments']) {
-                    cachedDicts['departments'].forEach(d => {
-                        deptOptions += `<option value="${d.name}">${d.name}</option>`;
-                    });
-                }
-                deptSelect.innerHTML = deptOptions;
+                const depts = cachedDicts?.departments || [];
+                const selected = deptSelect.value;
+                deptSelect.replaceChildren(new Option('全部部门', ''), ...[...depts]
+                    .sort((a, b) => departmentPath(depts, a.id).localeCompare(departmentPath(depts, b.id), 'zh-CN'))
+                    .map(dept => {
+                        const path = departmentPath(depts, dept.id);
+                        const depth = path.split(' / ').length - 1;
+                        const option = new Option(`${'　'.repeat(depth)}${depth ? '└ ' : ''}${dept.name}`, dept.name);
+                        option.title = path;
+                        return option;
+                    }));
+                if ([...deptSelect.options].some(option => option.value === selected)) deptSelect.value = selected;
             }
 
             const title = document.getElementById('approvalRuleModalTitle');
@@ -1112,7 +1130,7 @@
                     const badgeClass = 'tag-blue';
                     let roleChinese = d.role_type;
                     if (d.role_type === 'Admin') { roleChinese = '系统管理员'; }
-                    else if (d.role_type === 'Recruiter' || d.role_type === 'HR') { roleChinese = 'HR/招聘官'; }
+                    else if (d.role_type === 'Recruiter' || d.role_type === 'HR') { roleChinese = '招聘HR'; }
                     else if (d.role_type === 'HiringManager' || d.role_type === 'Manager') { roleChinese = '用人经理'; }
                     else if (d.role_type === 'Interviewer') { roleChinese = '面试官'; }
                     extra = `<td><span class="tag ${badgeClass}">${roleChinese}</span></td>`;
@@ -1146,6 +1164,15 @@
                 }
             });
             return tree;
+        }
+
+        function departmentPath(depts, id, seen = new Set()) {
+            const dept = depts.find(item => Number(item.id) === Number(id));
+            if (!dept || seen.has(Number(id))) return '';
+            const next = new Set(seen);
+            next.add(Number(id));
+            const parent = departmentPath(depts, dept.parent_id, next);
+            return parent ? `${parent} / ${dept.name}` : dept.name;
         }
 
         function renderDeptNode(node) {
@@ -1263,7 +1290,11 @@
                         <label>上级部门</label>
                         <select id="dictItemParent" class="form-control" style="background:white;">
                             <option value="">(无上级部门 - 作为一级部门)</option>
-                            ${availableDepts.map(d => `<option value="${d.id}">${d.name}</option>`).join('')}
+                            ${availableDepts.map(d => {
+                                const path = departmentPath(depts, d.id);
+                                const depth = path.split(' / ').length - 1;
+                                return `<option value="${d.id}" title="${path}">${'　'.repeat(depth)}${depth ? '└ ' : ''}${d.name}</option>`;
+                            }).join('')}
                         </select>
                     </div>
                 `;
@@ -1282,7 +1313,7 @@
                         <label>角色分配</label>
                         <select id="dictItemRole" class="form-control" style="background:white;">
                             <option value="Admin">系统管理员</option>
-                            <option value="Recruiter">HR/招聘官</option>
+                            <option value="Recruiter">招聘HR</option>
                             <option value="HiringManager">用人经理</option>
                             <option value="Interviewer">面试官</option>
                         </select>
@@ -1462,10 +1493,7 @@
 
         function renderInvitations(data) {
             const adminTbody = document.getElementById('tb-invitations-admin');
-            const collabTbody = document.getElementById('tb-invitations-collaborator');
-            
             const admins = (data || []).filter(d => d.role === 'Admin');
-            const collabs = (data || []).filter(d => d.role !== 'Admin');
             
             // 渲染系统管理员
             if (admins.length === 0) {
@@ -1477,15 +1505,6 @@
                 adminTbody.innerHTML = renderInvitationRows(admins);
             }
             
-            // 渲染协作人
-            if (collabs.length === 0) {
-                collabTbody.innerHTML = `<tr><td colspan="7" class="empty-state">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                    <div>当前暂无已发出的协作人邀请</div>
-                </td></tr>`;
-            } else {
-                collabTbody.innerHTML = renderInvitationRows(collabs);
-            }
         }
         
         function renderInvitationRows(list) {
@@ -1504,7 +1523,7 @@
                 const roleClass = 'tag-blue';
                 let roleChinese = d.role;
                 if (d.role === 'Admin') { roleChinese = '系统管理员'; }
-                else if (d.role === 'Recruiter') { roleChinese = 'HR/招聘官'; }
+                else if (d.role === 'Recruiter') { roleChinese = '招聘HR'; }
                 else if (d.role === 'HiringManager') { roleChinese = '用人经理'; }
                 else if (d.role === 'Interviewer') { roleChinese = '面试官'; }
 
@@ -1541,7 +1560,6 @@
 
         // --- 树状选择器 (TreeSelect) 原生核心引擎 ---
         let selectedInviteDept = '';
-
         function toggleTreeSelectDropdown(event) {
             event.stopPropagation();
             document.getElementById('inviteDeptContainer').classList.toggle('active');
@@ -1588,7 +1606,10 @@
 
         function selectTreeSelectNode(deptName) {
             selectedInviteDept = deptName;
-            document.getElementById('tree-select-val-text').innerText = deptName || '请选择所属部门...';
+            const depts = cachedDicts['departments'] || [];
+            const selected = depts.find(dept => dept.name === deptName);
+            document.getElementById('tree-select-val-text').innerText =
+                selected ? departmentPath(depts, selected.id) : '请选择所属部门...';
             document.querySelectorAll('.tree-select-node-item').forEach(el => {
                 if (el.getAttribute('data-name') === deptName) {
                     el.classList.add('selected');
@@ -1644,29 +1665,10 @@
             }
         });
 
-        async function openInviteModal(defaultRole = null, isAdminOnly = false) {
+        async function openInviteModal() {
             document.getElementById('inviteName').value = '';
             document.getElementById('inviteEmail').value = '';
-            
-            const titleEl = document.getElementById('inviteModalTitle');
-            const roleSelect = document.getElementById('inviteRole');
-            
-            if (isAdminOnly) {
-                if (titleEl) titleEl.innerText = '邀请系统管理员';
-                roleSelect.innerHTML = `<option value="Admin" selected>系统管理员</option>`;
-            } else {
-                if (titleEl) titleEl.innerText = '邀请协作人';
-                roleSelect.innerHTML = `
-                    <option value="Interviewer">面试官</option>
-                    <option value="HiringManager">用人经理</option>
-                    <option value="Recruiter">HR/招聘官</option>
-                `;
-                if (defaultRole && defaultRole !== 'Admin') {
-                    roleSelect.value = defaultRole;
-                } else {
-                    roleSelect.selectedIndex = 0;
-                }
-            }
+            document.getElementById('inviteRole').value = 'Admin';
             
             document.getElementById('treeSelectSearchInput').value = '';
             
@@ -1717,6 +1719,10 @@
                 showToast('请输入工作邮箱地址', 'error');
                 return;
             }
+            if (role !== 'Admin') {
+                showToast('请在协作账号页面通过飞书邀请成员', 'error');
+                return;
+            }
             
             const btn = document.getElementById('btnSubmitInvite');
             const originalText = btn.innerText;
@@ -1731,7 +1737,7 @@
                 });
                 
                 if (response.ok) {
-                    showToast('协同邀约已发出，链接已打印至服务器日志', 'success');
+                    showToast('管理员邀请已发送', 'success');
                     closeInviteModal();
                     fetch('/api/auth/invite').then(r=>r.json()).then(d => renderInvitations(d));
                 } else {
@@ -1815,75 +1821,242 @@
             if (modal) modal.remove();
         }
 
+        let loginAuditPage = 1;
+        let loginAuditAccountPage = 1;
+        const loginAuditPageSize = 20;
+        let selectedLoginAuditAccount = null;
+
+        function escapeLoginAudit(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[char]));
+        }
+
+        function formatLoginAuditTime(value) {
+            if (!value) return '未知';
+            const normalized = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`;
+            const date = new Date(normalized);
+            if (Number.isNaN(date.getTime())) return '未知';
+            return new Intl.DateTimeFormat('zh-CN', {
+                timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+            }).format(date);
+        }
+
+        function loginAuditParams(page, includeEmail = true) {
+            const params = new URLSearchParams({ page: String(page), page_size: String(loginAuditPageSize) });
+            const email = document.getElementById('loginAuditEmail')?.value.trim();
+            const start = document.getElementById('loginAuditStart')?.value;
+            const end = document.getElementById('loginAuditEnd')?.value;
+            const eventType = document.getElementById('loginAuditEvent')?.value;
+            const result = document.getElementById('loginAuditResult')?.value;
+            const method = document.getElementById('loginAuditMethod')?.value;
+            if (includeEmail && email) params.set('email', email);
+            if (start) params.set('start_at', new Date(start).toISOString());
+            if (end) params.set('end_at', new Date(end).toISOString());
+            if (eventType) params.set('event_type', eventType);
+            if (result) params.set('result', result);
+            if (method) params.set('auth_method', method);
+            return params;
+        }
+
         async function openSecretLoginMonitorModal() {
             const existing = document.getElementById('secretLoginMonitorModal');
             if (existing) existing.remove();
 
             const modalHtml = `
-                <div class="modal-overlay" id="secretLoginMonitorModal" style="display:flex; justify-content:center; align-items:center; z-index:99998; backdrop-filter: blur(10px); background:rgba(0,0,0,0.45);">
-                    <div class="modal-card" style="width:720px; padding:36px; border-radius:16px; max-height:85vh; display:flex; flex-direction:column; box-shadow: 0 12px 36px rgba(0,0,0,0.15); border:1px solid var(--border-color);">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; border-bottom:1px solid var(--border-color); padding-bottom:16px;">
-                            <h2 style="font-size:20px; font-weight:600; display:flex; align-items:center; gap:8px; margin:0;">
-                                <span style="font-size:22px;">🔐</span>隐藏登录监控审计后台
-                            </h2>
-                            <div style="display:flex; gap:8px;">
-                                <button class="btn btn-primary" onclick="loadSecretLoginLogs()" style="padding:6px 14px; font-size:13px;">刷新数据</button>
-                                <button class="btn" onclick="closeSecretLoginMonitorModal()" style="padding:6px 14px; font-size:13px;">关闭</button>
+                <style>
+                    .login-audit-overlay { padding:16px; }
+                    .login-audit-card { width:min(1120px, calc(100vw - 32px)); max-height:92vh; padding:24px; display:flex; flex-direction:column; }
+                    .login-audit-filters { display:grid; grid-template-columns:minmax(180px,2fr) repeat(4,minmax(130px,1fr)); gap:10px; align-items:end; }
+                    .login-audit-filters label { display:block; font-size:12px; color:var(--text-secondary); }
+                    .login-audit-filters input,.login-audit-filters select { width:100%; height:36px; margin-top:5px; padding:0 9px; box-sizing:border-box; border:1px solid var(--border-color); border-radius:6px; background:#fff; color:var(--text-primary); }
+                    .login-audit-scroll { overflow:auto; min-height:120px; border:1px solid var(--border-color); border-radius:6px; }
+                    .login-audit-table { min-width:1180px; width:100%; margin:0; }
+                    .login-audit-account { margin-top:16px; padding:16px; border:1px solid var(--border-color); border-radius:6px; background:#f8fafc; }
+                    .login-audit-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:12px 0; }
+                    .login-audit-summary > div { padding:10px; background:#fff; border:1px solid #e7eaf0; border-radius:5px; }
+                    .login-audit-summary small { display:block; color:var(--text-secondary); margin-bottom:4px; }
+                    @media(max-width:760px) { .login-audit-card { padding:16px; } .login-audit-filters { grid-template-columns:1fr 1fr; } .login-audit-filters label:first-child { grid-column:1 / -1; } .login-audit-summary { grid-template-columns:1fr 1fr; } }
+                </style>
+                <div class="modal-overlay login-audit-overlay" id="secretLoginMonitorModal" style="display:flex; justify-content:center; align-items:center; z-index:99998; backdrop-filter:blur(8px); background:rgba(0,0,0,.45);">
+                    <section class="modal-card login-audit-card">
+                        <header style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding-bottom:14px; margin-bottom:14px; border-bottom:1px solid var(--border-color);">
+                            <div><h2 style="font-size:19px; margin:0 0 5px;">登录监控与审计</h2><p style="font-size:12px; color:var(--text-secondary); margin:0;">来源地址取自服务端连接信息；旧记录标记为历史数据。</p></div>
+                            <button class="btn" type="button" aria-label="关闭审计面板" onclick="closeSecretLoginMonitorModal()">关闭</button>
+                        </header>
+                        <form class="login-audit-filters" id="loginAuditFilters">
+                            <label>账号邮箱<input id="loginAuditEmail" type="search" placeholder="输入邮箱关键字"></label>
+                            <label>开始时间<input id="loginAuditStart" type="datetime-local"></label>
+                            <label>结束时间<input id="loginAuditEnd" type="datetime-local"></label>
+                            <label>事件<select id="loginAuditEvent"><option value="">全部事件</option><option value="login">登录</option><option value="logout">登出</option></select></label>
+                            <label>结果<select id="loginAuditResult"><option value="">全部结果</option><option value="success">成功</option><option value="failure">失败</option><option value="unknown">历史未知</option></select></label>
+                            <label>认证方式<select id="loginAuditMethod"><option value="">全部方式</option><option value="password">密码</option><option value="feishu">飞书</option><option value="bearer">登录态</option><option value="unknown">历史未知</option></select></label>
+                            <div style="display:flex; gap:8px; grid-column:1 / -1;">
+                                <button class="btn btn-primary" type="submit">检索</button>
+                                <button class="btn" type="button" id="loginAuditClear">清空条件</button>
+                                <span id="loginAuditStatus" role="status" style="align-self:center; font-size:12px; color:var(--text-secondary);"></span>
                             </div>
-                        </div>
-                        <div style="overflow-y:auto; flex:1; border-radius:8px; border:1px solid var(--border-color);">
-                            <table class="table-container" style="margin:0; width:100%;">
-                                <thead>
-                                    <tr>
-                                        <th>用户名/邮箱</th>
-                                        <th>登录时间</th>
-                                        <th style="text-align:right;">当前状态</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tb-secret-login-logs">
-                                    <tr><td colspan="3" style="text-align:center; padding:30px; color:var(--text-secondary);">加载数据中...</td></tr>
-                                </tbody>
+                        </form>
+                        <div class="login-audit-scroll" style="margin-top:14px;">
+                            <table class="table-container login-audit-table">
+                                <thead><tr><th>账号</th><th>事件</th><th>时间</th><th>结果</th><th>认证方式</th><th>来源 IP</th><th>浏览器</th><th>状态快照</th><th>说明</th><th>账号详情</th></tr></thead>
+                                <tbody id="tb-secret-login-logs"><tr><td colspan="10" style="text-align:center;padding:24px;">正在读取审计记录...</td></tr></tbody>
                             </table>
                         </div>
-                    </div>
+                        <footer style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; font-size:12px;">
+                            <span id="loginAuditPageInfo" role="status"></span>
+                            <div style="display:flex; gap:8px;"><button class="btn" type="button" id="loginAuditPrev">上一页</button><button class="btn" type="button" id="loginAuditNext">下一页</button></div>
+                        </footer>
+                        <section class="login-audit-account" id="loginAuditAccount" hidden>
+                            <header style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+                                <div><h3 id="loginAuditAccountTitle" style="font-size:16px; margin:0 0 4px;"></h3><div id="loginAuditAccountMeta" style="font-size:12px; color:var(--text-secondary);"></div></div>
+                                <button class="btn" type="button" onclick="document.getElementById('loginAuditAccount').hidden=true">收起</button>
+                            </header>
+                            <div class="login-audit-summary" id="loginAuditAccountSummary"></div>
+                            <p style="font-size:11px; color:var(--text-secondary); margin:0 0 8px;">在线状态根据最近一次成功登录/登出事件估算；系统当前不维护活跃会话心跳。</p>
+                            <div class="login-audit-scroll"><table class="table-container" style="width:100%; min-width:740px; margin:0;">
+                                <thead><tr><th>时间</th><th>事件</th><th>结果</th><th>认证方式</th><th>来源 IP</th><th>浏览器</th><th>说明</th></tr></thead>
+                                <tbody id="loginAuditAccountRows"></tbody>
+                            </table></div>
+                            <footer style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; font-size:12px;">
+                                <span id="loginAuditAccountPageInfo"></span>
+                                <div style="display:flex; gap:8px;"><button class="btn" type="button" id="loginAuditAccountPrev">上一页</button><button class="btn" type="button" id="loginAuditAccountNext">下一页</button></div>
+                            </footer>
+                        </section>
+                    </section>
                 </div>
             `;
             document.body.insertAdjacentHTML('beforeend', modalHtml);
+            document.getElementById('loginAuditFilters').addEventListener('submit', event => {
+                event.preventDefault();
+                loginAuditPage = 1;
+                loadSecretLoginLogs();
+            });
+            document.getElementById('loginAuditClear').addEventListener('click', () => {
+                document.getElementById('loginAuditFilters').reset();
+                loginAuditPage = 1;
+                loadSecretLoginLogs();
+            });
+            document.getElementById('loginAuditPrev').addEventListener('click', () => {
+                if (loginAuditPage > 1) { loginAuditPage--; loadSecretLoginLogs(); }
+            });
+            document.getElementById('loginAuditNext').addEventListener('click', () => {
+                loginAuditPage++;
+                loadSecretLoginLogs();
+            });
+            document.getElementById('loginAuditAccountPrev').addEventListener('click', () => {
+                if (loginAuditAccountPage > 1 && selectedLoginAuditAccount) {
+                    loginAuditAccountPage--;
+                    loadLoginAuditAccount(selectedLoginAuditAccount);
+                }
+            });
+            document.getElementById('loginAuditAccountNext').addEventListener('click', () => {
+                if (selectedLoginAuditAccount) {
+                    loginAuditAccountPage++;
+                    loadLoginAuditAccount(selectedLoginAuditAccount);
+                }
+            });
+            loginAuditPage = 1;
+            selectedLoginAuditAccount = null;
             await loadSecretLoginLogs();
         }
 
         async function loadSecretLoginLogs() {
             const tbody = document.getElementById('tb-secret-login-logs');
             if (!tbody) return;
+            const status = document.getElementById('loginAuditStatus');
+            status.textContent = '正在检索…';
+            tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;">正在检索审计记录…</td></tr>';
             try {
-                const response = await fetch('/api/settings/login-logs');
-                if (response.ok) {
-                    const logs = await response.json();
-                    if (logs.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:30px; color:var(--text-secondary);">暂无登录审计日志记录</td></tr>';
-                        return;
-                    }
-                    tbody.innerHTML = logs.map(l => {
-                        const statusClass = l.is_online ? 'tag-green' : 'tag-gray';
-                        const statusText = l.is_online ? '在线' : '离线';
-                        let dateStr = '未知';
-                        if (l.login_time) {
-                            try {
-                                const date = new Date(l.login_time + 'Z'); // 补全为UTC
-                                dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:${String(date.getSeconds()).padStart(2, '0')}`;
-                            } catch(e) {}
-                        }
+                const params = loginAuditParams(loginAuditPage);
+                const response = await fetch(`/api/settings/login-logs/search?${params}`);
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.detail || '读取审计记录失败');
+                if (!data.items.length) {
+                    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-secondary);">没有符合条件的记录</td></tr>';
+                } else {
+                    const eventNames = {login:'登录',logout:'登出',legacy:'历史记录'};
+                    const resultNames = {success:'成功',failure:'失败',unknown:'未知'};
+                    const methodNames = {password:'密码',feishu:'飞书',bearer:'登录态',unknown:'未知'};
+                    tbody.innerHTML = data.items.map(item => {
+                        const resultClass = item.result === 'success' ? 'tag-green' : item.result === 'failure' ? 'tag-red' : 'tag-gray';
+                        const snapshot = item.is_online === true ? '登录状态' : item.is_online === false ? '已登出' : '无状态';
+                        const userLabel = item.name ? `${escapeLoginAudit(item.name)} · ${escapeLoginAudit(item.email)}` : escapeLoginAudit(item.email || '未知账号');
+                        const detailButton = item.user_id
+                            ? `<button class="btn btn-secondary" type="button" onclick="loadLoginAuditAccount(${Number(item.user_id)})">查看</button>`
+                            : '<span style="color:var(--text-secondary);">未关联账号</span>';
                         return `<tr>
-                            <td style="font-weight:500;">${l.email}</td>
-                            <td style="color:var(--text-secondary); font-size:13px;">${dateStr}</td>
-                            <td style="text-align:right;"><span class="tag ${statusClass}">${statusText}</span></td>
+                            <td style="font-weight:500;">${userLabel}${item.role ? `<small style="display:block;color:var(--text-secondary);">${escapeLoginAudit(item.role)}${item.department ? ` · ${escapeLoginAudit(item.department)}` : ''}</small>` : ''}</td>
+                            <td>${eventNames[item.event_type] || escapeLoginAudit(item.event_type)}</td>
+                            <td style="white-space:nowrap;">${formatLoginAuditTime(item.login_time)}</td>
+                            <td><span class="tag ${resultClass}">${resultNames[item.result] || escapeLoginAudit(item.result)}</span></td>
+                            <td>${methodNames[item.auth_method] || escapeLoginAudit(item.auth_method)}</td>
+                            <td>${escapeLoginAudit(item.source_ip || '未记录')}</td>
+                            <td title="${escapeLoginAudit(item.user_agent || '')}">${escapeLoginAudit((item.user_agent || '未记录').slice(0, 45))}</td>
+                            <td>${snapshot}</td><td>${escapeLoginAudit(item.detail || '—')}</td><td>${detailButton}</td>
                         </tr>`;
                     }).join('');
-                } else {
-                    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:30px; color:#FF3B30;">加载失败，请确认为管理员权限</td></tr>';
                 }
-            } catch(e) {
-                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:30px; color:#FF3B30;">网络请求异常</td></tr>';
+                const pages = Math.max(1, data.pages || 0);
+                loginAuditPage = Math.min(loginAuditPage, pages);
+                document.getElementById('loginAuditPageInfo').textContent = `共 ${data.total} 条 · 第 ${loginAuditPage}/${pages} 页`;
+                document.getElementById('loginAuditPrev').disabled = loginAuditPage <= 1;
+                document.getElementById('loginAuditNext').disabled = loginAuditPage >= pages;
+                status.textContent = '检索完成';
+            } catch(error) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:#c62828;">${escapeLoginAudit(error.message || '网络请求异常')}</td></tr>`;
+                status.textContent = '检索失败';
+            }
+        }
+
+        async function loadLoginAuditAccount(userId) {
+            const nextAccountId = Number(userId);
+            if (selectedLoginAuditAccount !== nextAccountId) loginAuditAccountPage = 1;
+            selectedLoginAuditAccount = nextAccountId;
+            const panel = document.getElementById('loginAuditAccount');
+            const rows = document.getElementById('loginAuditAccountRows');
+            panel.hidden = false;
+            rows.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px;">正在读取账号信息…</td></tr>';
+            document.getElementById('loginAuditAccountTitle').textContent = '账号审计详情';
+            try {
+                const params = loginAuditParams(loginAuditAccountPage, false);
+                const response = await fetch(`/api/settings/login-logs/accounts/${selectedLoginAuditAccount}?${params}`);
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.detail || '读取账号详情失败');
+                const account = data.account;
+                const summary = data.summary;
+                document.getElementById('loginAuditAccountTitle').textContent = account.name || account.email;
+                document.getElementById('loginAuditAccountMeta').textContent = [account.email, account.role, account.department, account.company].filter(Boolean).join(' · ');
+                const onlineText = summary.online_estimate === true ? '在线状态记录' : summary.online_estimate === false ? '已登出' : '暂无状态记录';
+                document.getElementById('loginAuditAccountSummary').innerHTML = `
+                    <div><small>登录成功</small><strong>${summary.successful_logins}</strong></div>
+                    <div><small>登录失败</small><strong>${summary.failed_logins}</strong></div>
+                    <div><small>登出事件</small><strong>${summary.logouts}</strong></div>
+                    <div><small>最近状态</small><strong>${onlineText}</strong></div>
+                    <div><small>账号创建</small><strong>${formatLoginAuditTime(account.created_at)}</strong></div>
+                    <div><small>最近成功登录</small><strong>${formatLoginAuditTime(summary.last_successful_login)}</strong></div>
+                    <div><small>当前筛选事件</small><strong>${data.total}</strong></div>`;
+                const eventNames = {login:'登录',logout:'登出',legacy:'历史记录'};
+                const resultNames = {success:'成功',failure:'失败',unknown:'未知'};
+                const methodNames = {password:'密码',feishu:'飞书',bearer:'登录态',unknown:'未知'};
+                rows.innerHTML = data.items.length ? data.items.map(item => `<tr>
+                    <td style="white-space:nowrap;">${formatLoginAuditTime(item.login_time)}</td>
+                    <td>${eventNames[item.event_type] || escapeLoginAudit(item.event_type)}</td>
+                    <td>${resultNames[item.result] || escapeLoginAudit(item.result)}</td>
+                    <td>${methodNames[item.auth_method] || escapeLoginAudit(item.auth_method)}</td>
+                    <td>${escapeLoginAudit(item.source_ip || '未记录')}</td>
+                    <td title="${escapeLoginAudit(item.user_agent || '')}">${escapeLoginAudit((item.user_agent || '未记录').slice(0, 70))}</td>
+                    <td>${escapeLoginAudit(item.detail || '—')}</td>
+                </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;padding:18px;color:var(--text-secondary);">该账号没有符合条件的审计事件</td></tr>';
+                const pages = Math.max(1, data.pages || 0);
+                loginAuditAccountPage = Math.min(loginAuditAccountPage, pages);
+                document.getElementById('loginAuditAccountPageInfo').textContent = `共 ${data.total} 条 · 第 ${loginAuditAccountPage}/${pages} 页`;
+                document.getElementById('loginAuditAccountPrev').disabled = loginAuditAccountPage <= 1;
+                document.getElementById('loginAuditAccountNext').disabled = loginAuditAccountPage >= pages;
+                panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+            } catch(error) {
+                rows.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:18px;color:#c62828;">${escapeLoginAudit(error.message || '网络请求异常')}</td></tr>`;
             }
         }
     </script>
